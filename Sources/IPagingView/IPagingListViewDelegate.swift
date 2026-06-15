@@ -1,0 +1,30 @@
+//
+//  IPagingListViewDelegate.swift
+//  IPagingView
+//
+//  Created by ibabyblue on 2026/06/15.
+//  Copyright © 2026 ibabyblue. All rights reserved.
+//
+
+#if canImport(UIKit)
+import UIKit
+
+/// 分页列表需要实现的协议。
+///
+/// 一个"列表"可以是任意承载竖向滚动内容的对象（`UIViewController`、自定义 `UIView` 等），
+/// 只需告诉 `IPagingView` / `IPagingSmoothView`：
+/// 1. 用哪个 `UIView` 作为列表视图（`listView()`）；
+/// 2. 该视图内部真正负责竖向滚动的 `UIScrollView` 是哪个（`listScrollView()`）。
+///
+/// 与 JXPagingView 不同，这里**不需要**实现"滚动回调转发"方法——
+/// 分页容器内部通过 KVO 观察 `listScrollView()` 的 `contentOffset` 完成联动，列表无需写任何样板代码。
+@MainActor
+public protocol IPagingListViewDelegate: AnyObject {
+
+    /// 返回作为列表展示的视图。若列表由 `UIViewController` 承载，返回其 `view` 即可。
+    func listView() -> UIView
+
+    /// 返回列表内部负责竖向滚动的 `UIScrollView`（`UITableView` / `UICollectionView` 也可）。
+    func listScrollView() -> UIScrollView
+}
+#endif
