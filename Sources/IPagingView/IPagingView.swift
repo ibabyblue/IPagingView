@@ -15,7 +15,7 @@ import UIKit
 /// 请使用 `IPagingSmoothView`）。
 ///
 /// ```swift
-/// let paging = IPagingView { make in
+/// let paging = IPagingView(parentViewController: self) { make in
 ///     make.header(headerView, height: 200)
 ///     make.pin(IPagingTabBar(titles: ["关注", "推荐", "热榜"]), height: 44)
 ///     make.lists(listControllers)
@@ -38,17 +38,19 @@ public final class IPagingView: UIView {
 
     /// 滚动到指定页。
     public func scrollToList(at index: Int, animated: Bool) {
+        guard let target = container.targetIndex(for: index) else { return }
         if animated {
             isTapScrolling = true
-            pin?.pagingDidScroll(toProgress: CGFloat(index)) // 立即把 pin 设到目标，避免动画期间回拨闪动
+            pin?.pagingDidScroll(toProgress: CGFloat(target)) // 立即把 pin 设到目标，避免动画期间回拨闪动
         }
-        container.scroll(toIndex: index, animated: animated)
+        container.scroll(toIndex: target, animated: animated)
     }
 
     // MARK: - 配置与子视图
 
     private let configurator = IPagingConfigurator()
     private let container = IPagingListContainerView()
+    private let controllerHost: IPagingListControllerHost
     private lazy var tableView = IPagingMainTableView(frame: .zero, style: .plain)
 
     /// 临界点：主表滚到该 contentOffset.y 时 pin 恰好贴顶、header 完全滑出。
@@ -68,6 +70,15 @@ public final class IPagingView: UIView {
     // MARK: - Init
 
     public init(configure: (IPagingConfigurator) -> Void) {
+        self.controllerHost = IPagingListControllerHost()
+        super.init(frame: .zero)
+        configure(configurator)
+        setup()
+    }
+
+    /// 创建分页视图，并让容器自动管理列表 `UIViewController` 的 child containment。
+    public init(parentViewController: UIViewController, configure: (IPagingConfigurator) -> Void) {
+        self.controllerHost = IPagingListControllerHost(parentViewController: parentViewController)
         super.init(frame: .zero)
         configure(configurator)
         setup()
@@ -85,6 +96,7 @@ public final class IPagingView: UIView {
     }
 
     private func setupContainer() {
+        container.controllerHost = controllerHost
         container.listCount = configurator.listCount
         if let provider = configurator.listProvider {
             container.listProvider = provider
@@ -132,11 +144,19 @@ public final class IPagingView: UIView {
     private var pin: (any IPagingPinView)? { configurator.pinView as? any IPagingPinView }
 
     private func setupPin() {
-        if var pinView = pin {
+        if let pinView = pin {
             pinView.onPagingSelect = { [weak self] index in
                 self?.scrollToList(at: index, animated: true)
             }
         }
+        assertPinCountMatchesListCountIfNeeded()
+    }
+
+    private func assertPinCountMatchesListCountIfNeeded() {
+        guard let tabBar = configurator.pinView as? IPagingTabBar else { return }
+        let listCount = configurator.listCount()
+        assert(listCount == 0 || tabBar.itemCount == listCount,
+               "IPagingTabBar titles count (\(tabBar.itemCount)) should match list count (\(listCount)).")
     }
 
     // MARK: - Layout

@@ -34,6 +34,8 @@ public final class IPagingTabBar: UIView, IPagingPinView {
         setup()
     }
 
+    var itemCount: Int { titles.count }
+
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
@@ -88,7 +90,8 @@ public final class IPagingTabBar: UIView, IPagingPinView {
         var frames: [CGRect] = []
         for label in labels {
             let text = label.text ?? ""
-            let width = ceil((text as NSString).size(withAttributes: [.font: style.selectedFont]).width)
+            let textWidth = ceil((text as NSString).size(withAttributes: [.font: style.selectedFont]).width)
+            let width = max(textWidth, style.minItemWidth)
             let frame = CGRect(x: x, y: 0, width: width, height: bounds.height)
             label.frame = frame
             frames.append(frame)

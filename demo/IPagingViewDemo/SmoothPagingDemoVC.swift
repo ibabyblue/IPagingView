@@ -9,27 +9,39 @@
 import UIKit
 import IPagingView
 
-/// Smooth 版示例：与经典版相同的内容，但从 header 顶部用力上滑时列表连续滚动、不在 pin 处停顿。
+/// Smooth 版示例：`UIViewController` 列表 + `parentViewController`，并展示连续滚动体验。
 final class SmoothPagingDemoVC: UIViewController {
 
-    private let lists = [
-        DemoListViewController(title: "推荐", accent: .systemBlue),
-        DemoListViewController(title: "热门", accent: .systemOrange),
-        DemoListViewController(title: "最新", accent: .systemGreen),
+    private let listKind: DemoListKind
+    private lazy var lists = [
+        listKind.makeList(title: "推荐", accent: .systemBlue),
+        listKind.makeList(title: "热门", accent: .systemOrange),
+        listKind.makeList(title: "最新", accent: .systemGreen),
     ]
+
+    init(listKind: DemoListKind) {
+        self.listKind = listKind
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
 
-        let header = DemoHeaderView(subtitle: "Smooth 版：用力上滑会连续滚动进列表，不卡停 ↑")
+        let header = DemoHeaderView(subtitle: "Smooth 版 + \(listKind.title) 列表")
         let tabBar = IPagingTabBar(titles: ["推荐", "热门", "最新"])
 
-        let paging = IPagingSmoothView { make in
+        let configure: (IPagingConfigurator) -> Void = { [lists] make in
             make.header(header, height: 200)
             make.pin(tabBar, height: 44)
             make.lists(lists)
         }
+        let paging: UIView = listKind.usesViewControllerContainment
+            ? IPagingSmoothView(parentViewController: self, configure: configure)
+            : IPagingSmoothView(configure: configure)
 
         paging.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(paging)

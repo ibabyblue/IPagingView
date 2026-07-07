@@ -13,24 +13,36 @@ import IPagingView
 /// 只要实现 `IPagingPinView` 协议，自定义 pin 即可与分页双向联动。
 final class CustomPinDemoVC: UIViewController {
 
+    private let listKind: DemoListKind
     private let titles = ["全部", "图文", "视频", "音频"]
     private lazy var lists = titles.enumerated().map { index, title in
-        DemoListViewController(title: title, accent: Self.accents[index % Self.accents.count])
+        listKind.makeList(title: title, accent: Self.accents[index % Self.accents.count])
     }
     private static let accents: [UIColor] = [.systemRed, .systemTeal, .systemPurple, .systemBrown]
+
+    init(listKind: DemoListKind) {
+        self.listKind = listKind
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
 
-        let header = DemoHeaderView(subtitle: "自定义 pin：这里的悬停条是 UISegmentedControl")
+        let header = DemoHeaderView(subtitle: "自定义 pin + \(listKind.title) 列表")
         let pin = SegmentedPinView(titles: titles)
 
-        let paging = IPagingView { make in
+        let configure: (IPagingConfigurator) -> Void = { [lists] make in
             make.header(header, height: 180)
             make.pin(pin, height: 52)
             make.lists(lists)
         }
+        let paging: UIView = listKind.usesViewControllerContainment
+            ? IPagingView(parentViewController: self, configure: configure)
+            : IPagingView(configure: configure)
 
         paging.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(paging)

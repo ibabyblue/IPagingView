@@ -9,27 +9,39 @@
 import UIKit
 import IPagingView
 
-/// 经典版示例：header + 内置 tab 条 + 3 个列表。
+/// 经典版示例：纯 `UIView` 列表 + 旧初始化方式，不需要 child view controller containment。
 final class ClassicPagingDemoVC: UIViewController {
 
-    private let lists = [
-        DemoListViewController(title: "推荐", accent: .systemBlue),
-        DemoListViewController(title: "热门", accent: .systemOrange),
-        DemoListViewController(title: "最新", accent: .systemGreen),
+    private let listKind: DemoListKind
+    private lazy var lists = [
+        listKind.makeList(title: "推荐", accent: .systemBlue),
+        listKind.makeList(title: "热门", accent: .systemOrange),
+        listKind.makeList(title: "最新", accent: .systemGreen),
     ]
+
+    init(listKind: DemoListKind) {
+        self.listKind = listKind
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
 
-        let header = DemoHeaderView(subtitle: "经典版：从顶部上滑，header 滑出后 tab 条悬停 ↑")
+        let header = DemoHeaderView(subtitle: "经典版 + \(listKind.title) 列表")
         let tabBar = IPagingTabBar(titles: ["推荐", "热门", "最新"])
 
-        let paging = IPagingView { make in
+        let configure: (IPagingConfigurator) -> Void = { [lists] make in
             make.header(header, height: 200)
             make.pin(tabBar, height: 44)
             make.lists(lists)
         }
+        let paging: UIView = listKind.usesViewControllerContainment
+            ? IPagingView(parentViewController: self, configure: configure)
+            : IPagingView(configure: configure)
 
         paging.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(paging)

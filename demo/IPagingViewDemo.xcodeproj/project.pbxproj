@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BB0000000000000000000031 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000030 /* Assets.xcassets */; };
+		BB0000000000000000000042 /* IPagingView in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000000000000000000041 /* IPagingView */; };
 		BB0000000000000000000051 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000050 /* AppDelegate.swift */; };
 		BB0000000000000000000053 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000052 /* SceneDelegate.swift */; };
 		BB0000000000000000000055 /* MenuViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000054 /* MenuViewController.swift */; };
@@ -16,12 +18,13 @@
 		BB0000000000000000000063 /* SmoothPagingDemoVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000062 /* SmoothPagingDemoVC.swift */; };
 		BB0000000000000000000065 /* CustomPinDemoVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000064 /* CustomPinDemoVC.swift */; };
 		BB0000000000000000000067 /* RefreshListDemoVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000066 /* RefreshListDemoVC.swift */; };
-		BB0000000000000000000031 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000030 /* Assets.xcassets */; };
-		BB0000000000000000000042 /* IPagingView in Frameworks */ = {isa = PBXBuildFile; productRef = BB0000000000000000000041 /* IPagingView */; };
+		BB0000000000000000000081 /* DemoListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000080 /* DemoListView.swift */; };
+		BB0000000000000000000085 /* DemoListKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000084 /* DemoListKind.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		BB0000000000000000000017 /* IPagingViewDemo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IPagingViewDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000000000000000000030 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BB0000000000000000000050 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		BB0000000000000000000052 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		BB0000000000000000000054 /* MenuViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuViewController.swift; sourceTree = "<group>"; };
@@ -31,8 +34,9 @@
 		BB0000000000000000000062 /* SmoothPagingDemoVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmoothPagingDemoVC.swift; sourceTree = "<group>"; };
 		BB0000000000000000000064 /* CustomPinDemoVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomPinDemoVC.swift; sourceTree = "<group>"; };
 		BB0000000000000000000066 /* RefreshListDemoVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefreshListDemoVC.swift; sourceTree = "<group>"; };
-		BB0000000000000000000030 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BB0000000000000000000070 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BB0000000000000000000080 /* DemoListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoListView.swift; sourceTree = "<group>"; };
+		BB0000000000000000000084 /* DemoListKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoListKind.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -71,6 +75,8 @@
 				BB0000000000000000000054 /* MenuViewController.swift */,
 				BB0000000000000000000056 /* DemoHeaderView.swift */,
 				BB0000000000000000000058 /* DemoListViewController.swift */,
+				BB0000000000000000000080 /* DemoListView.swift */,
+				BB0000000000000000000084 /* DemoListKind.swift */,
 				BB0000000000000000000060 /* ClassicPagingDemoVC.swift */,
 				BB0000000000000000000062 /* SmoothPagingDemoVC.swift */,
 				BB0000000000000000000064 /* CustomPinDemoVC.swift */,
@@ -161,6 +167,8 @@
 				BB0000000000000000000055 /* MenuViewController.swift in Sources */,
 				BB0000000000000000000057 /* DemoHeaderView.swift in Sources */,
 				BB0000000000000000000059 /* DemoListViewController.swift in Sources */,
+				BB0000000000000000000081 /* DemoListView.swift in Sources */,
+				BB0000000000000000000085 /* DemoListKind.swift in Sources */,
 				BB0000000000000000000061 /* ClassicPagingDemoVC.swift in Sources */,
 				BB0000000000000000000063 /* SmoothPagingDemoVC.swift in Sources */,
 				BB0000000000000000000065 /* CustomPinDemoVC.swift in Sources */,
@@ -254,7 +262,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2Z83ZPSLB9;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = IPagingViewDemo/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -278,7 +286,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2Z83ZPSLB9;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = IPagingViewDemo/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;

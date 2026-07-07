@@ -111,6 +111,18 @@ final class IPagingTabBarStyleTests: XCTestCase {
         XCTAssertEqual(style.itemSpacing, 24)
         XCTAssertEqual(style.selectedColor, .label)
         XCTAssertEqual(style.unselectedColor, .secondaryLabel)
+        XCTAssertEqual(style.minItemWidth, 44)
+    }
+
+    @MainActor
+    func test_tabBar_usesMinimumItemWidthForShortTitles() {
+        let style = IPagingTabBarStyle(minItemWidth: 60)
+        let tabBar = IPagingTabBar(titles: ["A"], style: style)
+        tabBar.frame = CGRect(x: 0, y: 0, width: 200, height: 44)
+        tabBar.layoutIfNeeded()
+
+        let label = tabBar.allSubviews.compactMap { $0 as? UILabel }.first
+        XCTAssertEqual(label?.frame.width ?? 0, 60, accuracy: 0.0001)
     }
 }
 
@@ -149,6 +161,160 @@ final class IPagingConfiguratorTests: XCTestCase {
     }
 }
 
+final class IPagingSmoothViewBehaviorTests: XCTestCase {
+
+    @MainActor
+    func test_smoothView_preservesExistingListInsetsWhenAddingPagingTopSpace() {
+        let list = StubList()
+        list.scrollView.contentInset = UIEdgeInsets(top: 12, left: 3, bottom: 8, right: 5)
+        list.scrollView.verticalScrollIndicatorInsets = UIEdgeInsets(top: 7, left: 0, bottom: 9, right: 0)
+        let paging = IPagingSmoothView { make in
+            make.header(UIView(), height: 100)
+            make.pin(UIView(), height: 44)
+            make.lists([list])
+        }
+
+        paging.frame = CGRect(x: 0, y: 0, width: 320, height: 640)
+        paging.layoutIfNeeded()
+
+        XCTAssertEqual(list.scrollView.contentInset.top, 156)
+        XCTAssertEqual(list.scrollView.contentInset.left, 3)
+        XCTAssertEqual(list.scrollView.contentInset.bottom, 8)
+        XCTAssertEqual(list.scrollView.contentInset.right, 5)
+        XCTAssertEqual(list.scrollView.verticalScrollIndicatorInsets.top, 151)
+        XCTAssertEqual(list.scrollView.verticalScrollIndicatorInsets.bottom, 9)
+    }
+
+    @MainActor
+    func test_smoothView_reloadRestoresScrollStateForListsNoLongerLoaded() {
+        let oldList = StubList()
+        oldList.scrollView.contentInset = UIEdgeInsets(top: 12, left: 3, bottom: 8, right: 5)
+        oldList.scrollView.verticalScrollIndicatorInsets = UIEdgeInsets(top: 7, left: 0, bottom: 9, right: 0)
+        oldList.scrollView.contentInsetAdjustmentBehavior = .automatic
+        oldList.scrollView.scrollsToTop = false
+        let newList = StubList()
+        var lists = [oldList]
+        let paging = IPagingSmoothView { make in
+            make.header(UIView(), height: 100)
+            make.pin(UIView(), height: 44)
+            make.lists(count: { lists.count }, at: { lists[$0] })
+        }
+        paging.frame = CGRect(x: 0, y: 0, width: 320, height: 640)
+        paging.layoutIfNeeded()
+
+        lists = [newList]
+        paging.reloadData()
+
+        XCTAssertEqual(oldList.scrollView.contentInset.top, 12)
+        XCTAssertEqual(oldList.scrollView.contentInset.left, 3)
+        XCTAssertEqual(oldList.scrollView.contentInset.bottom, 8)
+        XCTAssertEqual(oldList.scrollView.contentInset.right, 5)
+        XCTAssertEqual(oldList.scrollView.verticalScrollIndicatorInsets.top, 7)
+        XCTAssertEqual(oldList.scrollView.verticalScrollIndicatorInsets.bottom, 9)
+        XCTAssertEqual(oldList.scrollView.contentInsetAdjustmentBehavior, .automatic)
+        XCTAssertFalse(oldList.scrollView.scrollsToTop)
+        XCTAssertEqual(newList.scrollView.contentInset.top, 144)
+    }
+
+    @MainActor
+    func test_smoothView_scrollsToTopFollowsCurrentListAfterProgrammaticPageChange() {
+        let lists = [StubList(), StubList(), StubList()]
+        let paging = IPagingSmoothView { make in
+            make.header(UIView(), height: 100)
+            make.pin(UIView(), height: 44)
+            make.lists(lists)
+        }
+        paging.frame = CGRect(x: 0, y: 0, width: 320, height: 640)
+        paging.layoutIfNeeded()
+
+        paging.scrollToList(at: 1, animated: false)
+
+        XCTAssertFalse(lists[0].scrollView.scrollsToTop)
+        XCTAssertTrue(lists[1].scrollView.scrollsToTop)
+        XCTAssertFalse(lists[2].scrollView.scrollsToTop)
+    }
+
+    @MainActor
+    func test_scrollToListAnimatedClampsIndexBeforeUpdatingPin() {
+        let pin = RecordingPinView()
+        let paging = IPagingSmoothView { make in
+            make.header(UIView(), height: 100)
+            make.pin(pin, height: 44)
+            make.lists([StubList(), StubList(), StubList()])
+        }
+        paging.frame = CGRect(x: 0, y: 0, width: 320, height: 640)
+        paging.layoutIfNeeded()
+        pin.progresses.removeAll()
+
+        paging.scrollToList(at: 99, animated: true)
+
+        XCTAssertEqual(pin.progresses.first, 2)
+    }
+}
+
+final class IPagingViewControllerContainmentTests: XCTestCase {
+
+    @MainActor
+    func test_pagingViewAttachesLoadedListViewControllersToParent() {
+        let parent = UIViewController()
+        let list = StubListViewController()
+        let paging = IPagingView(parentViewController: parent) { make in
+            make.header(UIView(), height: 100)
+            make.pin(UIView(), height: 44)
+            make.lists([list])
+        }
+
+        let window = installInWindow(paging, parent: parent)
+        defer { window.isHidden = true }
+        paging.layoutIfNeeded()
+
+        XCTAssertTrue(list.parent === parent)
+        XCTAssertTrue(list.didMoveToParent)
+        XCTAssertTrue(list.view.superview != nil)
+    }
+
+    @MainActor
+    func test_smoothViewReloadDetachesPreviouslyLoadedListViewControllers() {
+        let parent = UIViewController()
+        let oldList = StubListViewController()
+        let newList = StubListViewController()
+        var lists = [oldList]
+        let paging = IPagingSmoothView(parentViewController: parent) { make in
+            make.header(UIView(), height: 100)
+            make.pin(UIView(), height: 44)
+            make.lists(count: { lists.count }, at: { lists[$0] })
+        }
+        let window = installInWindow(paging, parent: parent)
+        defer { window.isHidden = true }
+        paging.layoutIfNeeded()
+
+        lists = [newList]
+        paging.reloadData()
+
+        XCTAssertNil(oldList.parent)
+        XCTAssertTrue(oldList.willMoveToNilParent)
+        XCTAssertTrue(oldList.removeFromParentWasCalled)
+        XCTAssertTrue(newList.parent === parent)
+    }
+
+    @MainActor
+    func test_pagingViewStillSupportsPlainUIViewListsWithoutParentViewController() {
+        let parent = UIViewController()
+        let list = StubList()
+        let paging = IPagingView { make in
+            make.header(UIView(), height: 100)
+            make.pin(UIView(), height: 44)
+            make.lists([list])
+        }
+
+        let window = installInWindow(paging, parent: parent)
+        defer { window.isHidden = true }
+        paging.layoutIfNeeded()
+
+        XCTAssertTrue(list.view.superview != nil)
+    }
+}
+
 final class IPagingMainTableViewTests: XCTestCase {
 
     /// 回归守护：主表必须以正确的 ObjC selector 导出"同时识别手势"回调，
@@ -172,9 +338,69 @@ final class IPagingMainTableViewTests: XCTestCase {
 /// 测试用的最小列表实现。
 @MainActor
 private final class StubList: IPagingListViewDelegate {
-    private let scrollView = UIScrollView()
-    private let view = UIView()
+    let scrollView = UIScrollView()
+    let view = UIView()
     func listView() -> UIView { view }
     func listScrollView() -> UIScrollView { scrollView }
+}
+
+@MainActor
+private final class StubListViewController: UIViewController, IPagingListViewDelegate {
+    let scrollView = UIScrollView()
+    private(set) var didMoveToParent = false
+    private(set) var willMoveToNilParent = false
+    private(set) var removeFromParentWasCalled = false
+
+    override func loadView() {
+        view = scrollView
+    }
+
+    func listView() -> UIView { view }
+    func listScrollView() -> UIScrollView {
+        _ = view
+        return scrollView
+    }
+
+    override func didMove(toParent parent: UIViewController?) {
+        super.didMove(toParent: parent)
+        if parent != nil { didMoveToParent = true }
+    }
+
+    override func willMove(toParent parent: UIViewController?) {
+        super.willMove(toParent: parent)
+        if parent == nil { willMoveToNilParent = true }
+    }
+
+    override func removeFromParent() {
+        removeFromParentWasCalled = true
+        super.removeFromParent()
+    }
+}
+
+@MainActor
+private final class RecordingPinView: UIView, IPagingPinView {
+    var onPagingSelect: ((Int) -> Void)?
+    var progresses: [CGFloat] = []
+
+    func pagingDidScroll(toProgress progress: CGFloat) {
+        progresses.append(progress)
+    }
+}
+
+private extension UIView {
+    var allSubviews: [UIView] {
+        subviews + subviews.flatMap(\.allSubviews)
+    }
+}
+
+@MainActor
+private func installInWindow(_ view: UIView, parent: UIViewController) -> UIWindow {
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+    window.rootViewController = parent
+    parent.view.frame = window.bounds
+    view.frame = parent.view.bounds
+    parent.view.addSubview(view)
+    window.makeKeyAndVisible()
+    return window
 }
 #endif

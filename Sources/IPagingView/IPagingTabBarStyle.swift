@@ -28,6 +28,8 @@ public struct IPagingTabBarStyle {
     public var indicatorWidthRatio: CGFloat
     /// 相邻 item 之间的间距。
     public var itemSpacing: CGFloat
+    /// 单个 item 的最小可点击宽度。
+    public var minItemWidth: CGFloat
     /// 左右两端的内边距。
     public var contentInset: CGFloat
     /// tab 条背景色。
@@ -42,6 +44,7 @@ public struct IPagingTabBarStyle {
         indicatorHeight: CGFloat = 3,
         indicatorWidthRatio: CGFloat = 0.6,
         itemSpacing: CGFloat = 24,
+        minItemWidth: CGFloat = 44,
         contentInset: CGFloat = 16,
         backgroundColor: UIColor = .systemBackground
     ) {
@@ -53,6 +56,7 @@ public struct IPagingTabBarStyle {
         self.indicatorHeight = indicatorHeight
         self.indicatorWidthRatio = indicatorWidthRatio
         self.itemSpacing = itemSpacing
+        self.minItemWidth = max(0, minItemWidth)
         self.contentInset = contentInset
         self.backgroundColor = backgroundColor
     }

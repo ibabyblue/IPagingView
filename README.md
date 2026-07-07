@@ -14,6 +14,7 @@ Inspired by [JXPagingView](https://github.com/pujiaxin33/JXPagingView) — keepi
 - **Two scroll engines** — `IPagingView` (classic: header slides out, content stops at the pin) and `IPagingSmoothView` (Taobao-style: fling from the top and the list keeps scrolling, no stutter)
 - **Closure-based configuration** — one `configure` closure sets header / pin / lists; no fat delegate with many required methods
 - **Zero boilerplate lists** — a list only returns its view and its scroll view; scroll coordination is done internally via KVO, so lists never forward scroll callbacks
+- **UIView and UIViewController lists** — pure view-backed lists keep the original lightweight initializer; view-controller-backed lists can opt into automatic UIKit child containment
 - **Built-in tab bar + bring-your-own** — drop in `IPagingTabBar` for a finger-tracking segmented strip, or pass any `UIView` as the pin (implement `IPagingPinView` to get two-way sync)
 - **State-preserving lazy loading** — lists are created on demand and kept alive, so each list keeps its own scroll position (no cell-reuse refresh bugs)
 - **Single source of truth for selection** — `defaultSelectedIndex` is set in one place; the built-in tab bar and the pager auto-sync
@@ -55,7 +56,37 @@ targets: [
 
 ## Quick Start
 
-Make each list conform to `IPagingListViewDelegate`:
+Make each list conform to `IPagingListViewDelegate`. A pure `UIView` list only returns itself and its inner scroll view:
+
+```swift
+final class FeedListView: UIView, IPagingListViewDelegate {
+    private let tableView = UITableView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        addSubview(tableView)
+        // ... set up dataSource / delegate ...
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func listView() -> UIView { self }
+    func listScrollView() -> UIScrollView { tableView }
+}
+```
+
+Then build the pager with the lightweight initializer:
+
+```swift
+let paging = IPagingView { make in
+    make.header(profileHeaderView, height: 200)
+    make.pin(IPagingTabBar(titles: ["Featured", "Hot", "Latest"]), height: 44)
+    make.lists([featuredView, hotView, latestView]) // [IPagingListViewDelegate]
+}
+view.addSubview(paging)
+```
+
+If a list is backed by `UIViewController`, return the controller's `view` and pass the hosting view controller to the pager so IPagingView can manage UIKit child containment:
 
 ```swift
 final class FeedListViewController: UIViewController, IPagingListViewDelegate {
@@ -68,15 +99,13 @@ final class FeedListViewController: UIViewController, IPagingListViewDelegate {
 }
 ```
 
-Then build the pager:
-
 ```swift
-let paging = IPagingView { make in
+let paging = IPagingView(parentViewController: self) { make in
     make.header(profileHeaderView, height: 200)
     make.pin(IPagingTabBar(titles: ["Featured", "Hot", "Latest"]), height: 44)
     make.lists([recommendVC, hotVC, latestVC])      // [IPagingListViewDelegate]
 }
-view.addSubview(paging)   // pin its edges however you like
+view.addSubview(paging)
 ```
 
 Swap `IPagingView` for `IPagingSmoothView` to get the continuous-scroll behavior — the configuration is identical.
@@ -101,6 +130,7 @@ final class MyPin: UIView, IPagingPinView {
 // Engines (same initializer shape)
 public final class IPagingView: UIView {
     public init(configure: (IPagingConfigurator) -> Void)
+    public init(parentViewController: UIViewController, configure: (IPagingConfigurator) -> Void)
     public var currentIndex: Int { get }
     public func scrollToList(at index: Int, animated: Bool)
     public func reloadData()
@@ -120,6 +150,7 @@ public final class IPagingConfigurator {
 public protocol IPagingListViewDelegate: AnyObject {
     func listView() -> UIView
     func listScrollView() -> UIScrollView
+    func listViewController() -> UIViewController?  // default: self as? UIViewController
 }
 
 // Pin sync protocol + built-in tab bar
@@ -140,23 +171,25 @@ public final class IPagingTabBar: UIView, IPagingPinView {
 | `defaultSelectedIndex` out of range | Clamped to a valid index |
 | Negative header / pin height | Clamped to 0 |
 | Non-current (preloaded) list scrolling | Locked to top until it becomes current |
+| Lists backed by `UIViewController` | Use `init(parentViewController:configure:)`; the container will call `addChild` / `didMove` / `removeFromParent` for loaded lists |
 | Inner pull-to-refresh | Use `IPagingSmoothView`; the classic engine reveals the header instead |
-| Smooth list cell heights | The Smooth engine gives each list a large top `contentInset`; prefer fixed/known row heights (set `estimatedRowHeight` realistically) — pure self-sizing cells can jitter at the top, a standard UIKit behavior with large content insets |
+| Smooth list cell heights | The Smooth engine preserves each list's existing top `contentInset` and adds its own header + pin space on top; prefer fixed/known row heights (set `estimatedRowHeight` realistically) — pure self-sizing cells can jitter with large effective top insets |
 
 ## Demo
 
-Open `demo/IPagingViewDemo.xcodeproj` and run on a simulator. Four scenes:
+Open `demo/IPagingViewDemo.xcodeproj` and run on a simulator. The home page switches between two implementations:
 
-1. **Classic** — header slide-out + sticky tab bar, content stops at the pin
-2. **Smooth** — continuous scroll; fling from the top and the list keeps going
-3. **Custom Pin** — a `UISegmentedControl`-based pin (bring-your-own)
-4. **Refresh** — inner-list pull-to-refresh + load-more on the Smooth engine
+1. **UIView** — every demo row uses pure `UIView` lists and the original initializer.
+2. **UIViewController** — every demo row uses view-controller-backed lists and `parentViewController`.
+
+Both home-page modes include Classic, Smooth, Custom Pin, and Refresh scenes.
 
 ## Design Notes
 
 - **Shared core** — both engines share `IPagingListContainerView` (a horizontally paged `UIScrollView` with state-preserving lazy loading), the `IPagingListViewDelegate` protocol, the `IPagingTabBar`, and a KVO-based scroll observer.
+- **View controller containment** — if a list is a `UIViewController`, or its delegate overrides `listViewController()`, pass `parentViewController` to the pager and it will manage UIKit child containment as lists are lazily loaded and reloaded. Pure `UIView` lists can keep using the original initializer.
 - **Classic engine** — a plain-style `UITableView` whose `tableHeaderView` is the header and whose single section header is the pin (sticky for free). Its pan gesture recognizes simultaneously with the inner list's pan; each `didScroll` clamps whichever scroll view shouldn't move, converging on a jump-free invariant: *either the header is visible with the list pinned to top, or the header is hidden with the list scrolling.*
-- **Smooth engine** — each list reserves `contentInset.top = headerHeight + pinHeight`, and a floating header container is positioned from the current list's `contentOffset`. Because the header lives inside each list's scroll, flinging from the top scrolls continuously with no stop at the pin.
+- **Smooth engine** — each list keeps its original `contentInset.top` and additionally reserves `headerHeight + pinHeight`, while a floating header container is positioned from the current list's `contentOffset`. Because the header lives inside each list's scroll, flinging from the top scrolls continuously with no stop at the pin.
 
 ## Out of Scope
 

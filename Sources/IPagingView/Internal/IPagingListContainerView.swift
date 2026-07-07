@@ -23,6 +23,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
     var listProvider: (Int) -> IPagingListViewDelegate = {
         fatalError("listProvider 未设置，索引 \($0)")
     }
+    var controllerHost: IPagingListControllerHost?
 
     // MARK: - 回调
 
@@ -70,6 +71,13 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
     /// 当前页对应的列表（若已加载）。
     func currentList() -> IPagingListViewDelegate? { loadedLists[currentIndex] }
 
+    /// 将外部页码转换为当前数据源范围内的合法页码。
+    func targetIndex(for index: Int) -> Int? {
+        let count = listCount()
+        guard count > 0 else { return nil }
+        return PagingMath.clamp(index, 0, count - 1)
+    }
+
     /// 遍历所有已加载列表。
     func forEachLoadedList(_ body: (Int, IPagingListViewDelegate) -> Void) {
         for (index, list) in loadedLists { body(index, list) }
@@ -78,6 +86,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
     // MARK: - 控制
 
     func reload() {
+        controllerHost?.detachAll()
         for (_, list) in loadedLists {
             list.listView().removeFromSuperview()
         }
@@ -89,9 +98,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
     }
 
     func scroll(toIndex index: Int, animated: Bool) {
-        let count = listCount()
-        guard count > 0, bounds.width > 0 else { return }
-        let target = PagingMath.clamp(index, 0, count - 1)
+        guard let target = targetIndex(for: index), bounds.width > 0 else { return }
         scrollView.setContentOffset(CGPoint(x: CGFloat(target) * bounds.width, y: 0), animated: animated)
         if !animated {
             currentIndex = target
@@ -131,9 +138,11 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
         let pageHeight = bounds.height
         for index in window where loadedLists[index] == nil {
             let list = listProvider(index)
+            controllerHost?.attach(list)
             let view = list.listView()
             view.frame = CGRect(x: CGFloat(index) * pageWidth, y: 0, width: pageWidth, height: pageHeight)
             scrollView.addSubview(view)
+            controllerHost?.didInstallView(for: list)
             loadedLists[index] = list
             onListLoaded?(index, list)
         }
@@ -166,6 +175,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
     private func settle() {
         let count = listCount()
         let index = PagingMath.index(offsetX: scrollView.contentOffset.x, pageWidth: bounds.width, count: count)
+        currentIndex = index
         loadVisibleLists()
         onIndexChanged?(index)
     }

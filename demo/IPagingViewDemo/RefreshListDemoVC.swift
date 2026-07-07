@@ -15,24 +15,36 @@ import IPagingView
 /// 无需像 JXPagingView 那样另设一个 `JXPagingListRefreshView` 变体。
 final class RefreshListDemoVC: UIViewController {
 
-    private let lists = [
-        DemoListViewController(title: "推荐", accent: .systemBlue, enablesRefresh: true),
-        DemoListViewController(title: "关注", accent: .systemPink, enablesRefresh: true),
-        DemoListViewController(title: "附近", accent: .systemGreen, enablesRefresh: true),
+    private let listKind: DemoListKind
+    private lazy var lists = [
+        listKind.makeList(title: "推荐", accent: .systemBlue, enablesRefresh: true),
+        listKind.makeList(title: "关注", accent: .systemPink, enablesRefresh: true),
+        listKind.makeList(title: "附近", accent: .systemGreen, enablesRefresh: true),
     ]
+
+    init(listKind: DemoListKind) {
+        self.listKind = listKind
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
 
-        let header = DemoHeaderView(subtitle: "下拉列表刷新，滚到底自动加载更多")
+        let header = DemoHeaderView(subtitle: "下拉刷新 + \(listKind.title) 列表")
         let tabBar = IPagingTabBar(titles: ["推荐", "关注", "附近"])
 
-        let paging = IPagingSmoothView { make in
+        let configure: (IPagingConfigurator) -> Void = { [lists] make in
             make.header(header, height: 180)
             make.pin(tabBar, height: 44)
             make.lists(lists)
         }
+        let paging: UIView = listKind.usesViewControllerContainment
+            ? IPagingSmoothView(parentViewController: self, configure: configure)
+            : IPagingSmoothView(configure: configure)
 
         paging.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(paging)
