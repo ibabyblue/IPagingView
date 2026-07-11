@@ -35,7 +35,7 @@ Inspired by [JXPagingView](https://github.com/pujiaxin33/JXPagingView) — keepi
 |---|---|
 | iOS | 17.0 |
 | Swift | 6.2 |
-| Xcode | 16.3 |
+| Xcode | 26.0 |
 
 ## Installation
 
@@ -86,7 +86,7 @@ let paging = IPagingView { make in
 view.addSubview(paging)
 ```
 
-If a list is backed by `UIViewController`, return the controller's `view` and pass the hosting view controller to the pager so IPagingView can manage UIKit child containment:
+If a list is backed by `UIViewController`, return the controller's `view` and pass the hosting view controller to the pager so IPagingView can manage UIKit child containment. Do not use the lightweight initializer for controller-backed lists; debug builds report this misuse because UIKit lifecycle callbacks would otherwise be skipped.
 
 ```swift
 final class FeedListViewController: UIViewController, IPagingListViewDelegate {
@@ -171,7 +171,7 @@ public final class IPagingTabBar: UIView, IPagingPinView {
 | `defaultSelectedIndex` out of range | Clamped to a valid index |
 | Negative header / pin height | Clamped to 0 |
 | Non-current (preloaded) list scrolling | Locked to top until it becomes current |
-| Lists backed by `UIViewController` | Use `init(parentViewController:configure:)`; the container will call `addChild` / `didMove` / `removeFromParent` for loaded lists |
+| Lists backed by `UIViewController` | Use `init(parentViewController:configure:)`; debug builds report lightweight-initializer misuse, and the container will call `addChild` / `didMove` / `removeFromParent` for loaded lists |
 | Inner pull-to-refresh | Use `IPagingSmoothView`; the classic engine reveals the header instead |
 | Smooth list cell heights | The Smooth engine preserves each list's existing top `contentInset` and adds its own header + pin space on top; prefer fixed/known row heights (set `estimatedRowHeight` realistically) — pure self-sizing cells can jitter with large effective top insets |
 
@@ -187,7 +187,7 @@ Both home-page modes include Classic, Smooth, Custom Pin, and Refresh scenes.
 ## Design Notes
 
 - **Shared core** — both engines share `IPagingListContainerView` (a horizontally paged `UIScrollView` with state-preserving lazy loading), the `IPagingListViewDelegate` protocol, the `IPagingTabBar`, and a KVO-based scroll observer.
-- **View controller containment** — if a list is a `UIViewController`, or its delegate overrides `listViewController()`, pass `parentViewController` to the pager and it will manage UIKit child containment as lists are lazily loaded and reloaded. Pure `UIView` lists can keep using the original initializer.
+- **View controller containment** — if a list is a `UIViewController`, or its delegate overrides `listViewController()`, pass `parentViewController` to the pager and it will manage UIKit child containment as lists are lazily loaded and reloaded. Pure `UIView` lists can keep using the original initializer; controller-backed lists should not.
 - **Classic engine** — a plain-style `UITableView` whose `tableHeaderView` is the header and whose single section header is the pin (sticky for free). Its pan gesture recognizes simultaneously with the inner list's pan; each `didScroll` clamps whichever scroll view shouldn't move, converging on a jump-free invariant: *either the header is visible with the list pinned to top, or the header is hidden with the list scrolling.*
 - **Smooth engine** — each list keeps its original `contentInset.top` and additionally reserves `headerHeight + pinHeight`, while a floating header container is positioned from the current list's `contentOffset`. Because the header lives inside each list's scroll, flinging from the top scrolls continuously with no stop at the pin.
 

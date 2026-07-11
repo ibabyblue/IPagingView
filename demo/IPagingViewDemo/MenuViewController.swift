@@ -67,6 +67,7 @@ final class MenuViewController: UITableViewController {
         let demo = demos[indexPath.row]
         let vc = demo.make(listKind)
         vc.title = demo.title
+        vc.navigationItem.largeTitleDisplayMode = .never
         navigationController?.pushViewController(vc, animated: true)
     }
 

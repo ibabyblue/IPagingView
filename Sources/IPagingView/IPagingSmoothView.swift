@@ -123,7 +123,7 @@ public final class IPagingSmoothView: UIView {
 
         if let pinView = pin {
             pinView.onPagingSelect = { [weak self] index in
-                self?.scrollToList(at: index, animated: true)
+                self?.scrollToList(at: index, animated: false)
             }
         }
         assertPinCountMatchesListCountIfNeeded()

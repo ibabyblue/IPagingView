@@ -30,6 +30,7 @@ public final class IPagingView: UIView {
 
     /// 重新加载列表数据（保留 header / pin 配置）。
     public func reloadData() {
+        restoreObservedScrollsToTop()
         attachedScrollViews.removeAll()
         observers.removeAll()
         container.reload()
@@ -61,6 +62,7 @@ public final class IPagingView: UIView {
     /// 每个已加载列表 scrollView 的滚动观察者，key 为 scrollView 的对象标识。
     private var observers: [ObjectIdentifier: ListScrollObserver] = [:]
     private var attachedScrollViews: Set<ObjectIdentifier> = []
+    private var originalScrollsToTop: [ObjectIdentifier: Bool] = [:]
     /// 横向翻页进行中时暂停竖向联动。
     private var isHorizontalScrolling = false
     /// 由 tab 点击触发的翻页动画进行中：期间不让中间进度回拨 pin，避免指示器来回闪动。
@@ -82,6 +84,12 @@ public final class IPagingView: UIView {
         super.init(frame: .zero)
         configure(configurator)
         setup()
+    }
+
+    deinit {
+        MainActor.assumeIsolated {
+            restoreObservedScrollsToTop()
+        }
     }
 
     @available(*, unavailable)
@@ -146,7 +154,7 @@ public final class IPagingView: UIView {
     private func setupPin() {
         if let pinView = pin {
             pinView.onPagingSelect = { [weak self] index in
-                self?.scrollToList(at: index, animated: true)
+                self?.scrollToList(at: index, animated: false)
             }
         }
         assertPinCountMatchesListCountIfNeeded()
@@ -191,11 +199,23 @@ public final class IPagingView: UIView {
         let id = ObjectIdentifier(scrollView)
         guard !attachedScrollViews.contains(id) else { return }
         attachedScrollViews.insert(id)
+        originalScrollsToTop[id] = scrollView.scrollsToTop
         scrollView.scrollsToTop = false
         observers[id] = ListScrollObserver(scrollView: scrollView) { [weak self, weak scrollView] _, _ in
             guard let self, let scrollView else { return }
             self.listViewDidScroll(scrollView)
         }
+    }
+
+    private func restoreObservedScrollsToTop() {
+        for (id, observer) in observers {
+            if let scrollView = observer.scrollView,
+               let scrollsToTop = originalScrollsToTop[id] {
+                scrollView.scrollsToTop = scrollsToTop
+            }
+            observer.invalidate()
+        }
+        originalScrollsToTop.removeAll()
     }
 
     private func listTop(_ scrollView: UIScrollView) -> CGFloat {

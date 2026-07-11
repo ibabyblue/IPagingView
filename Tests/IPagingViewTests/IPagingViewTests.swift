@@ -124,6 +124,23 @@ final class IPagingTabBarStyleTests: XCTestCase {
         let label = tabBar.allSubviews.compactMap { $0 as? UILabel }.first
         XCTAssertEqual(label?.frame.width ?? 0, 60, accuracy: 0.0001)
     }
+
+    @MainActor
+    func test_styleClampsInvalidNumericValues() {
+        let style = IPagingTabBarStyle(
+            indicatorHeight: -3,
+            indicatorWidthRatio: 3,
+            itemSpacing: -12,
+            minItemWidth: -44,
+            contentInset: -16
+        )
+
+        XCTAssertEqual(style.indicatorHeight, 0)
+        XCTAssertEqual(style.indicatorWidthRatio, 1)
+        XCTAssertEqual(style.itemSpacing, 0)
+        XCTAssertEqual(style.minItemWidth, 0)
+        XCTAssertEqual(style.contentInset, 0)
+    }
 }
 
 final class IPagingConfiguratorTests: XCTestCase {
@@ -250,6 +267,65 @@ final class IPagingSmoothViewBehaviorTests: XCTestCase {
 
         XCTAssertEqual(pin.progresses.first, 2)
     }
+
+    @MainActor
+    func test_smoothViewPinSelectionSwitchesToTargetListImmediately() {
+        let pin = RecordingPinView()
+        let paging = IPagingSmoothView { make in
+            make.header(UIView(), height: 100)
+            make.pin(pin, height: 44)
+            make.lists([StubList(), StubList(), StubList()])
+        }
+        paging.frame = CGRect(x: 0, y: 0, width: 320, height: 640)
+        paging.layoutIfNeeded()
+
+        pin.select(index: 2)
+
+        XCTAssertEqual(paging.currentIndex, 2)
+        XCTAssertFalse(isTapScrolling(in: paging))
+    }
+}
+
+final class IPagingViewBehaviorTests: XCTestCase {
+
+    @MainActor
+    func test_classicViewReloadRestoresScrollsToTopForListsNoLongerLoaded() {
+        let oldList = StubList()
+        oldList.scrollView.scrollsToTop = true
+        let newList = StubList()
+        var lists = [oldList]
+        let paging = IPagingView { make in
+            make.header(UIView(), height: 100)
+            make.pin(UIView(), height: 44)
+            make.lists(count: { lists.count }, at: { lists[$0] })
+        }
+        paging.frame = CGRect(x: 0, y: 0, width: 320, height: 640)
+        paging.layoutIfNeeded()
+
+        XCTAssertFalse(oldList.scrollView.scrollsToTop)
+
+        lists = [newList]
+        paging.reloadData()
+
+        XCTAssertTrue(oldList.scrollView.scrollsToTop)
+    }
+
+    @MainActor
+    func test_classicViewPinSelectionSwitchesToTargetListImmediately() {
+        let pin = RecordingPinView()
+        let paging = IPagingView { make in
+            make.header(UIView(), height: 100)
+            make.pin(pin, height: 44)
+            make.lists([StubList(), StubList(), StubList()])
+        }
+        paging.frame = CGRect(x: 0, y: 0, width: 320, height: 640)
+        paging.layoutIfNeeded()
+
+        pin.select(index: 2)
+
+        XCTAssertEqual(paging.currentIndex, 2)
+        XCTAssertFalse(isTapScrolling(in: paging))
+    }
 }
 
 final class IPagingViewControllerContainmentTests: XCTestCase {
@@ -312,6 +388,22 @@ final class IPagingViewControllerContainmentTests: XCTestCase {
         paging.layoutIfNeeded()
 
         XCTAssertTrue(list.view.superview != nil)
+    }
+
+    @MainActor
+    func test_viewControllerListWithoutParentViewControllerReportsMisuse() {
+        let host = IPagingListControllerHost()
+        let list = StubListViewController()
+        var messages: [String] = []
+        let originalReporter = IPagingListControllerHost.issueReporter
+        IPagingListControllerHost.issueReporter = { messages.append($0) }
+        defer { IPagingListControllerHost.issueReporter = originalReporter }
+
+        host.attach(list)
+
+        XCTAssertNil(list.parent)
+        XCTAssertEqual(messages.count, 1)
+        XCTAssertTrue(messages[0].contains("init(parentViewController:configure:)"))
     }
 }
 
@@ -385,12 +477,20 @@ private final class RecordingPinView: UIView, IPagingPinView {
     func pagingDidScroll(toProgress progress: CGFloat) {
         progresses.append(progress)
     }
+
+    func select(index: Int) {
+        onPagingSelect?(index)
+    }
 }
 
 private extension UIView {
     var allSubviews: [UIView] {
         subviews + subviews.flatMap(\.allSubviews)
     }
+}
+
+private func isTapScrolling(in value: Any) -> Bool {
+    Mirror(reflecting: value).children.first { $0.label == "isTapScrolling" }?.value as? Bool ?? false
 }
 
 @MainActor

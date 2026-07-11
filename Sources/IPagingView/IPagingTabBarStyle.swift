@@ -53,11 +53,11 @@ public struct IPagingTabBarStyle {
         self.selectedColor = selectedColor
         self.unselectedColor = unselectedColor
         self.indicatorColor = indicatorColor
-        self.indicatorHeight = indicatorHeight
-        self.indicatorWidthRatio = indicatorWidthRatio
-        self.itemSpacing = itemSpacing
+        self.indicatorHeight = max(0, indicatorHeight)
+        self.indicatorWidthRatio = PagingMath.clamp(indicatorWidthRatio, 0, 1)
+        self.itemSpacing = max(0, itemSpacing)
         self.minItemWidth = max(0, minItemWidth)
-        self.contentInset = contentInset
+        self.contentInset = max(0, contentInset)
         self.backgroundColor = backgroundColor
     }
 }

@@ -13,6 +13,10 @@ import UIKit
 @MainActor
 final class IPagingListControllerHost {
 
+#if DEBUG
+    static var issueReporter: (String) -> Void = { assertionFailure($0) }
+#endif
+
     weak var parentViewController: UIViewController?
     private var hostedControllers: [ObjectIdentifier: UIViewController] = [:]
 
@@ -21,8 +25,13 @@ final class IPagingListControllerHost {
     }
 
     func attach(_ list: IPagingListViewDelegate) {
-        guard let parentViewController,
-              let controller = list.listViewController() else { return }
+        guard let controller = list.listViewController() else { return }
+        guard let parentViewController else {
+#if DEBUG
+            Self.issueReporter("IPagingView list backed by UIViewController requires init(parentViewController:configure:) so UIKit child containment can be managed.")
+#endif
+            return
+        }
 
         let id = ObjectIdentifier(controller)
         guard hostedControllers[id] == nil else { return }
