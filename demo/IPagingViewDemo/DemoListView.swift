@@ -105,6 +105,13 @@ extension DemoListView: IPagingListViewDelegate {
 
     func listView() -> UIView { self }
     func listScrollView() -> UIScrollView { tableView }
+    func listViewDidAppear(at index: Int) {
+        print("[IPagingViewDemo][UIView] \(listTitle) listViewDidAppear index=\(index)")
+    }
+
+    func listViewDidDisappear(at index: Int) {
+        print("[IPagingViewDemo][UIView] \(listTitle) listViewDidDisappear index=\(index)")
+    }
 }
 
 private final class DemoViewListCell: UITableViewCell {

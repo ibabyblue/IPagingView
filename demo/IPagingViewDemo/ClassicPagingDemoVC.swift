@@ -13,11 +13,17 @@ import IPagingView
 final class ClassicPagingDemoVC: UIViewController {
 
     private let listKind: DemoListKind
-    private lazy var lists = [
-        listKind.makeList(title: "推荐", accent: .systemBlue),
-        listKind.makeList(title: "热门", accent: .systemOrange),
-        listKind.makeList(title: "最新", accent: .systemGreen),
+    private static let tabs: [(title: String, accent: UIColor)] = [
+        ("推荐", .systemBlue),
+        ("热门", .systemOrange),
+        ("最新", .systemGreen),
+        ("关注", .systemPink),
+        ("附近", .systemTeal),
+        ("视频", .systemPurple),
     ]
+    private lazy var lists = Self.tabs.map { tab in
+        listKind.makeList(title: tab.title, accent: tab.accent)
+    }
 
     init(listKind: DemoListKind) {
         self.listKind = listKind
@@ -32,7 +38,7 @@ final class ClassicPagingDemoVC: UIViewController {
         view.backgroundColor = .systemBackground
 
         let header = DemoHeaderView(subtitle: "经典版 + \(listKind.title) 列表")
-        let tabBar = IPagingTabBar(titles: ["推荐", "热门", "最新"])
+        let tabBar = IPagingTabBar(titles: Self.tabs.map(\.title))
 
         let configure: (IPagingConfigurator) -> Void = { [lists] make in
             make.header(header, height: 200)

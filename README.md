@@ -96,6 +96,10 @@ final class FeedListViewController: UIViewController, IPagingListViewDelegate {
 
     func listView() -> UIView { view }              // returning `view` loads the VC
     func listScrollView() -> UIScrollView { tableView }
+
+    func listViewDidAppear(at index: Int) {
+        // Track this list as the actually visible page.
+    }
 }
 ```
 
@@ -151,6 +155,8 @@ public protocol IPagingListViewDelegate: AnyObject {
     func listView() -> UIView
     func listScrollView() -> UIScrollView
     func listViewController() -> UIViewController?  // default: self as? UIViewController
+    func listViewDidAppear(at index: Int)           // default: no-op
+    func listViewDidDisappear(at index: Int)        // default: no-op
 }
 
 // Pin sync protocol + built-in tab bar
@@ -171,6 +177,7 @@ public final class IPagingTabBar: UIView, IPagingPinView {
 | `defaultSelectedIndex` out of range | Clamped to a valid index |
 | Negative header / pin height | Clamped to 0 |
 | Non-current (preloaded) list scrolling | Locked to top until it becomes current |
+| List visibility callbacks | Only the actual current list receives `listViewDidAppear(at:)` / `listViewDidDisappear(at:)`; preloaded neighbor lists do not |
 | Lists backed by `UIViewController` | Use `init(parentViewController:configure:)`; debug builds report lightweight-initializer misuse, and the container will call `addChild` / `didMove` / `removeFromParent` for loaded lists |
 | Inner pull-to-refresh | Use `IPagingSmoothView`; the classic engine reveals the header instead |
 | Smooth list cell heights | The Smooth engine preserves each list's existing top `contentInset` and adds its own header + pin space on top; prefer fixed/known row heights (set `estimatedRowHeight` realistically) — pure self-sizing cells can jitter with large effective top insets |

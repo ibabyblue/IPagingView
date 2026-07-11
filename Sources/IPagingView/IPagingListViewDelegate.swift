@@ -30,6 +30,12 @@ public protocol IPagingListViewDelegate: AnyObject {
 
     /// 若列表由 `UIViewController` 承载，返回对应控制器以便分页容器自动管理 parent/child 关系。
     func listViewController() -> UIViewController?
+
+    /// 当前列表成为分页容器的真实可见页时调用。
+    func listViewDidAppear(at index: Int)
+
+    /// 当前列表离开分页容器的真实可见页时调用。
+    func listViewDidDisappear(at index: Int)
 }
 
 public extension IPagingListViewDelegate {
@@ -38,5 +44,9 @@ public extension IPagingListViewDelegate {
     func listViewController() -> UIViewController? {
         self as? UIViewController
     }
+
+    func listViewDidAppear(at index: Int) {}
+
+    func listViewDidDisappear(at index: Int) {}
 }
 #endif

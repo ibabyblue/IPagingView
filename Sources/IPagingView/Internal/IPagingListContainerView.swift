@@ -40,6 +40,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
 
     private(set) var currentIndex: Int = 0
     private var loadedLists: [Int: IPagingListViewDelegate] = [:]
+    private var lastAppearedIndex: Int?
 
     let scrollView: UIScrollView = {
         let sv = UIScrollView()
@@ -86,6 +87,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
     // MARK: - 控制
 
     func reload() {
+        disappearCurrentListIfNeeded()
         controllerHost?.detachAll()
         for (_, list) in loadedLists {
             list.listView().removeFromSuperview()
@@ -95,6 +97,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
         setNeedsLayout()
         layoutIfNeeded()
         loadVisibleLists()
+        commitVisibleIndex(currentIndex)
     }
 
     func scroll(toIndex index: Int, animated: Bool) {
@@ -103,6 +106,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
         if !animated {
             currentIndex = target
             loadVisibleLists()
+            commitVisibleIndex(target)
             onProgress?(CGFloat(target))
         }
     }
@@ -177,7 +181,27 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
         let index = PagingMath.index(offsetX: scrollView.contentOffset.x, pageWidth: bounds.width, count: count)
         currentIndex = index
         loadVisibleLists()
+        commitVisibleIndex(index)
         onIndexChanged?(index)
+    }
+
+    private func commitVisibleIndex(_ index: Int) {
+        guard targetIndex(for: index) != nil else { return }
+        guard lastAppearedIndex != index else { return }
+
+        if let oldIndex = lastAppearedIndex,
+           let oldList = loadedLists[oldIndex] {
+            oldList.listViewDidDisappear(at: oldIndex)
+        }
+
+        lastAppearedIndex = index
+        loadedLists[index]?.listViewDidAppear(at: index)
+    }
+
+    private func disappearCurrentListIfNeeded() {
+        guard let index = lastAppearedIndex else { return }
+        loadedLists[index]?.listViewDidDisappear(at: index)
+        lastAppearedIndex = nil
     }
 }
 #endif

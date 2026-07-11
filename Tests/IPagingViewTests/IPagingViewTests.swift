@@ -284,6 +284,36 @@ final class IPagingSmoothViewBehaviorTests: XCTestCase {
         XCTAssertEqual(paging.currentIndex, 2)
         XCTAssertFalse(isTapScrolling(in: paging))
     }
+
+    @MainActor
+    func test_smoothViewReportsOnlyActuallyVisibleListTransitions() {
+        let lists = [StubList(), StubList(), StubList()]
+        let paging = IPagingSmoothView { make in
+            make.header(UIView(), height: 100)
+            make.pin(UIView(), height: 44)
+            make.lists(lists)
+        }
+        paging.frame = CGRect(x: 0, y: 0, width: 320, height: 640)
+        paging.layoutIfNeeded()
+
+        XCTAssertEqual(lists[0].events, ["appear:0"])
+        XCTAssertEqual(lists[1].events, [])
+        XCTAssertEqual(lists[2].events, [])
+
+        lists.forEach { $0.events.removeAll() }
+        paging.scrollToList(at: 2, animated: false)
+
+        XCTAssertEqual(lists[0].events, ["disappear:0"])
+        XCTAssertEqual(lists[1].events, [])
+        XCTAssertEqual(lists[2].events, ["appear:2"])
+
+        lists.forEach { $0.events.removeAll() }
+        paging.scrollToList(at: 2, animated: false)
+
+        XCTAssertEqual(lists[0].events, [])
+        XCTAssertEqual(lists[1].events, [])
+        XCTAssertEqual(lists[2].events, [])
+    }
 }
 
 final class IPagingViewBehaviorTests: XCTestCase {
@@ -325,6 +355,36 @@ final class IPagingViewBehaviorTests: XCTestCase {
 
         XCTAssertEqual(paging.currentIndex, 2)
         XCTAssertFalse(isTapScrolling(in: paging))
+    }
+
+    @MainActor
+    func test_classicViewReportsOnlyActuallyVisibleListTransitions() {
+        let lists = [StubList(), StubList(), StubList()]
+        let paging = IPagingView { make in
+            make.header(UIView(), height: 100)
+            make.pin(UIView(), height: 44)
+            make.lists(lists)
+        }
+        paging.frame = CGRect(x: 0, y: 0, width: 320, height: 640)
+        paging.layoutIfNeeded()
+
+        XCTAssertEqual(lists[0].events, ["appear:0"])
+        XCTAssertEqual(lists[1].events, [])
+        XCTAssertEqual(lists[2].events, [])
+
+        lists.forEach { $0.events.removeAll() }
+        paging.scrollToList(at: 2, animated: false)
+
+        XCTAssertEqual(lists[0].events, ["disappear:0"])
+        XCTAssertEqual(lists[1].events, [])
+        XCTAssertEqual(lists[2].events, ["appear:2"])
+
+        lists.forEach { $0.events.removeAll() }
+        paging.scrollToList(at: 2, animated: false)
+
+        XCTAssertEqual(lists[0].events, [])
+        XCTAssertEqual(lists[1].events, [])
+        XCTAssertEqual(lists[2].events, [])
     }
 }
 
@@ -432,8 +492,11 @@ final class IPagingMainTableViewTests: XCTestCase {
 private final class StubList: IPagingListViewDelegate {
     let scrollView = UIScrollView()
     let view = UIView()
+    var events: [String] = []
     func listView() -> UIView { view }
     func listScrollView() -> UIScrollView { scrollView }
+    func listViewDidAppear(at index: Int) { events.append("appear:\(index)") }
+    func listViewDidDisappear(at index: Int) { events.append("disappear:\(index)") }
 }
 
 @MainActor

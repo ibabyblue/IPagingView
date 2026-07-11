@@ -160,4 +160,12 @@ extension DemoListViewController: IPagingListViewDelegate {
         _ = view // 确保视图已加载
         return tableView
     }
+
+    func listViewDidAppear(at index: Int) {
+        print("[IPagingViewDemo][UIViewController] \(listTitle) listViewDidAppear index=\(index)")
+    }
+
+    func listViewDidDisappear(at index: Int) {
+        print("[IPagingViewDemo][UIViewController] \(listTitle) listViewDidDisappear index=\(index)")
+    }
 }
