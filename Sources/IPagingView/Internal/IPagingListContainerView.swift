@@ -108,6 +108,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
             loadVisibleLists()
             commitVisibleIndex(target)
             onProgress?(CGFloat(target))
+            onIndexChanged?(target)
         }
     }
 

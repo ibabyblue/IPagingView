@@ -249,6 +249,12 @@ final class IPagingSmoothViewBehaviorTests: XCTestCase {
         XCTAssertFalse(lists[0].scrollView.scrollsToTop)
         XCTAssertTrue(lists[1].scrollView.scrollsToTop)
         XCTAssertFalse(lists[2].scrollView.scrollsToTop)
+
+        paging.scrollToList(at: 0, animated: false)
+
+        XCTAssertTrue(lists[0].scrollView.scrollsToTop)
+        XCTAssertFalse(lists[1].scrollView.scrollsToTop)
+        XCTAssertFalse(lists[2].scrollView.scrollsToTop)
     }
 
     @MainActor
