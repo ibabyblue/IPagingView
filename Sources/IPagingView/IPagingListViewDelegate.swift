@@ -9,44 +9,61 @@
 #if canImport(UIKit)
 import UIKit
 
-/// 分页列表需要实现的协议。
+/// Describes one vertically scrollable page hosted by a paging container.
 ///
-/// 一个"列表"可以是任意承载竖向滚动内容的对象（`UIViewController`、自定义 `UIView` 等），
-/// 只需告诉 `IPagingView` / `IPagingSmoothView`：
-/// 1. 用哪个 `UIView` 作为列表视图（`listView()`）；
-/// 2. 该视图内部真正负责竖向滚动的 `UIScrollView` 是哪个（`listScrollView()`）。
-/// 3. 若列表由 `UIViewController` 承载，可返回控制器（`listViewController()`）让分页容器管理 child containment。
-///
-/// 与 JXPagingView 不同，这里**不需要**实现"滚动回调转发"方法——
-/// 分页容器内部通过 KVO 观察 `listScrollView()` 的 `contentOffset` 完成联动，列表无需写任何样板代码。
+/// A page may be a custom `UIView`, a `UIViewController`, or another object that
+/// owns a view and a vertical `UIScrollView`. The container observes the scroll
+/// view internally, so conformers do not forward `scrollViewDidScroll` callbacks.
 @MainActor
 public protocol IPagingListViewDelegate: AnyObject {
 
-    /// 返回作为列表展示的视图。若列表由 `UIViewController` 承载，返回其 `view` 即可。
+    /// Returns the view installed in the horizontal page container.
+    ///
+    /// - Returns: The page's stable root view.
     func listView() -> UIView
 
-    /// 返回列表内部负责竖向滚动的 `UIScrollView`（`UITableView` / `UICollectionView` 也可）。
+    /// Returns the vertical scroll view coordinated with the paging engine.
+    ///
+    /// - Returns: A stable `UIScrollView`, `UITableView`, or `UICollectionView` instance.
     func listScrollView() -> UIScrollView
 
-    /// 若列表由 `UIViewController` 承载，返回对应控制器以便分页容器自动管理 parent/child 关系。
+    /// Returns the view controller that owns the list, when applicable.
+    ///
+    /// Controller-backed lists must use a paging initializer that accepts a parent
+    /// view controller so UIKit child containment can be managed correctly.
+    ///
+    /// - Returns: The owning view controller, or `nil` for a view-backed list.
     func listViewController() -> UIViewController?
 
-    /// 当前列表成为分页容器的真实可见页时调用。
+    /// Notifies the list that it became the settled, visible page.
+    ///
+    /// - Parameter index: The list's current page index.
     func listViewDidAppear(at index: Int)
 
-    /// 当前列表离开分页容器的真实可见页时调用。
+    /// Notifies the list that it stopped being the settled, visible page.
+    ///
+    /// - Parameter index: The list's previous page index.
     func listViewDidDisappear(at index: Int)
 }
 
+/// Default behavior for optional list ownership and visibility hooks.
 public extension IPagingListViewDelegate {
 
-    /// 默认自动识别直接遵循本协议的 `UIViewController`；纯 `UIView` 列表返回 nil。
+    /// Returns `self` when the conformer is a `UIViewController`.
+    ///
+    /// - Returns: The conforming controller, or `nil` for non-controller lists.
     func listViewController() -> UIViewController? {
         self as? UIViewController
     }
 
+    /// Performs no work when a conformer does not need an appearance callback.
+    ///
+    /// - Parameter index: The list's current page index.
     func listViewDidAppear(at index: Int) {}
 
+    /// Performs no work when a conformer does not need a disappearance callback.
+    ///
+    /// - Parameter index: The list's previous page index.
     func listViewDidDisappear(at index: Int) {}
 }
 #endif

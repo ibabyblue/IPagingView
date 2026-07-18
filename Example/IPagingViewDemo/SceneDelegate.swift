@@ -8,10 +8,18 @@
 
 import UIKit
 
+/// Creates the Example window and installs its navigation-based scenario menu.
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
+    /// The window attached to the current UIKit scene.
     var window: UIWindow?
 
+    /// Connects a window scene to the root Example interface.
+    ///
+    /// - Parameters:
+    ///   - scene: The scene being connected.
+    ///   - session: The session associated with the scene.
+    ///   - connectionOptions: Options supplied when UIKit created the scene.
     func scene(_ scene: UIScene,
                willConnectTo session: UISceneSession,
                options connectionOptions: UIScene.ConnectionOptions) {

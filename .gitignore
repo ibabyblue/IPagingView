@@ -16,3 +16,6 @@ DerivedData/
 .superpowers/
 .claude/
 docs/
+
+# Local repository guidance
+/AGENTS.md

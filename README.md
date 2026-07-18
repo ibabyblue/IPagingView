@@ -45,7 +45,7 @@ In Xcode choose **File → Add Package Dependencies**, enter the repository URL,
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ibabyblue/IPagingView", from: "0.2.0")
+    .package(url: "https://github.com/ibabyblue/IPagingView", from: "0.3.0")
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [
@@ -113,6 +113,12 @@ view.addSubview(paging)
 ```
 
 Swap `IPagingView` for `IPagingSmoothView` to get the continuous-scroll behavior — the configuration is identical.
+
+## Documentation
+
+- [DocC catalog](Sources/IPagingView/IPagingView.docc/IPagingView.md) — concepts, lifecycle rules, engine selection, list integration, and symbol reference
+- [Example app](Example/README.md) — a runnable two-by-four integration matrix with a shared test scheme
+- [Changelog](CHANGELOG.md) — release history and migration notes
 
 ### Custom pin / styled tab bar
 
@@ -182,14 +188,16 @@ public final class IPagingTabBar: UIView, IPagingPinView {
 | Inner pull-to-refresh | Use `IPagingSmoothView`; the classic engine reveals the header instead |
 | Smooth list cell heights | The Smooth engine preserves each list's existing top `contentInset` and adds its own header + pin space on top; prefer fixed/known row heights (set `estimatedRowHeight` realistically) — pure self-sizing cells can jitter with large effective top insets |
 
-## Demo
+## Example
 
-Open `demo/IPagingViewDemo.xcodeproj` and run on a simulator. The home page switches between two implementations:
+Open `Example/IPagingViewDemo.xcodeproj` and run the shared `IPagingViewDemo` scheme on a simulator. The home page switches between two implementations:
 
 1. **UIView** — every demo row uses pure `UIView` lists and the original initializer.
 2. **UIViewController** — every demo row uses view-controller-backed lists and `parentViewController`.
 
 Both home-page modes include Classic, Smooth, Custom Pin, and Refresh scenes.
+
+The Example also includes an app-hosted smoke test that keeps this complete scenario matrix executable. See [Example/README.md](Example/README.md) for the source guide and command-line test recipe.
 
 ## Design Notes
 

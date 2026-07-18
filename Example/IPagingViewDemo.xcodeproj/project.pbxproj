@@ -20,7 +20,18 @@
 		BB0000000000000000000067 /* RefreshListDemoVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000066 /* RefreshListDemoVC.swift */; };
 		BB0000000000000000000081 /* DemoListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000080 /* DemoListView.swift */; };
 		BB0000000000000000000085 /* DemoListKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000084 /* DemoListKind.swift */; };
+		CC0000000000000000000001 /* DemoCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000002 /* DemoCatalogTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CC0000000000000000000006 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BB0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB0000000000000000000010;
+			remoteInfo = IPagingViewDemo;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		BB0000000000000000000017 /* IPagingViewDemo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IPagingViewDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -37,6 +48,8 @@
 		BB0000000000000000000070 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BB0000000000000000000080 /* DemoListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoListView.swift; sourceTree = "<group>"; };
 		BB0000000000000000000084 /* DemoListKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoListKind.swift; sourceTree = "<group>"; };
+		CC0000000000000000000002 /* DemoCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoCatalogTests.swift; sourceTree = "<group>"; };
+		CC0000000000000000000003 /* IPagingViewDemoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IPagingViewDemoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -48,6 +61,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CC0000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -55,6 +75,7 @@
 			isa = PBXGroup;
 			children = (
 				BB0000000000000000000007 /* IPagingViewDemo */,
+				CC0000000000000000000005 /* IPagingViewDemoTests */,
 				BB0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -63,6 +84,7 @@
 			isa = PBXGroup;
 			children = (
 				BB0000000000000000000017 /* IPagingViewDemo.app */,
+				CC0000000000000000000003 /* IPagingViewDemoTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -85,6 +107,14 @@
 				BB0000000000000000000070 /* Info.plist */,
 			);
 			path = IPagingViewDemo;
+			sourceTree = "<group>";
+		};
+		CC0000000000000000000005 /* IPagingViewDemoTests */ = {
+			isa = PBXGroup;
+			children = (
+				CC0000000000000000000002 /* DemoCatalogTests.swift */,
+			);
+			path = IPagingViewDemoTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -110,6 +140,26 @@
 			productReference = BB0000000000000000000017 /* IPagingViewDemo.app */;
 			productType = "com.apple.product-type.application";
 		};
+		CC0000000000000000000008 /* IPagingViewDemoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CC0000000000000000000009 /* Build configuration list for PBXNativeTarget "IPagingViewDemoTests" */;
+			buildPhases = (
+				CC000000000000000000000A /* Sources */,
+				CC0000000000000000000004 /* Frameworks */,
+				CC000000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CC0000000000000000000007 /* PBXTargetDependency */,
+			);
+			name = IPagingViewDemoTests;
+			packageProductDependencies = (
+			);
+			productName = IPagingViewDemoTests;
+			productReference = CC0000000000000000000003 /* IPagingViewDemoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -122,6 +172,10 @@
 				TargetAttributes = {
 					BB0000000000000000000010 = {
 						CreatedOnToolsVersion = 15.4;
+					};
+					CC0000000000000000000008 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = BB0000000000000000000010;
 					};
 				};
 			};
@@ -142,6 +196,7 @@
 			projectRoot = "";
 			targets = (
 				BB0000000000000000000010 /* IPagingViewDemo */,
+				CC0000000000000000000008 /* IPagingViewDemoTests */,
 			);
 		};
 /* End PBXProject section */
@@ -152,6 +207,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB0000000000000000000031 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CC000000000000000000000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -176,7 +238,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CC000000000000000000000A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CC0000000000000000000001 /* DemoCatalogTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CC0000000000000000000007 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB0000000000000000000010 /* IPagingViewDemo */;
+			targetProxy = CC0000000000000000000006 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		BB0000000000000000000005 /* Debug */ = {
@@ -303,6 +381,42 @@
 			};
 			name = Release;
 		};
+		CC000000000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ibabyblue.IPagingViewDemoTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/IPagingViewDemo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/IPagingViewDemo";
+			};
+			name = Debug;
+		};
+		CC000000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ibabyblue.IPagingViewDemoTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/IPagingViewDemo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/IPagingViewDemo";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -320,6 +434,15 @@
 			buildConfigurations = (
 				BB0000000000000000000015 /* Debug */,
 				BB0000000000000000000016 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CC0000000000000000000009 /* Build configuration list for PBXNativeTarget "IPagingViewDemoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CC000000000000000000000C /* Debug */,
+				CC000000000000000000000D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

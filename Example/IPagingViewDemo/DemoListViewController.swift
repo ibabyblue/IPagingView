@@ -9,21 +9,36 @@
 import UIKit
 import IPagingView
 
-/// 可复用的示例列表：内部是一个 `UITableView`，实现 `IPagingListViewDelegate` 即可接入分页。
+/// A controller-backed list that demonstrates automatic UIKit child containment.
 ///
-/// 这演示了"列表"如何接入：只需返回列表视图与其内部滚动视图，无需写任何滚动转发样板。
+/// The list returns its root view and vertical scroll view without forwarding
+/// scroll callbacks to the paging engine.
 final class DemoListViewController: UIViewController {
 
+    /// The label prefix displayed by every row.
     private let listTitle: String
+    /// The accent color displayed by every row.
     private let accent: UIColor
+    /// A value indicating whether refresh and incremental loading are enabled.
     private let enablesRefresh: Bool
 
+    /// The current number of simulated rows.
     private var rowCount: Int
+    /// A value that prevents overlapping incremental loads.
     private var loadingMore = false
 
+    /// The vertical scroll view coordinated by the paging engine.
     private let tableView = UITableView(frame: .zero, style: .plain)
+    /// The reuse identifier for controller-backed list cells.
     private static let cellID = "DemoCell"
 
+    /// Creates a configurable controller-backed Example list.
+    ///
+    /// - Parameters:
+    ///   - title: The label prefix displayed by rows.
+    ///   - accent: The marker color displayed by rows.
+    ///   - rowCount: The initial number of simulated rows.
+    ///   - enablesRefresh: Whether to install refresh and incremental loading behavior.
     init(title: String, accent: UIColor, rowCount: Int = 30, enablesRefresh: Bool = false) {
         self.listTitle = title
         self.accent = accent
@@ -32,14 +47,18 @@ final class DemoListViewController: UIViewController {
         super.init(nibName: nil, bundle: nil)
     }
 
+    /// Unavailable because the Example builds this controller programmatically.
+    ///
+    /// - Parameter coder: The decoder supplied by UIKit.
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    // 让 view 直接就是 tableView，便于作为列表视图返回。
+    /// Installs the table view as the controller's stable root view.
     override func loadView() {
         view = tableView
     }
 
+    /// Configures the table view and optional refresh control after loading.
     override func viewDidLoad() {
         super.viewDidLoad()
         tableView.dataSource = self
@@ -58,6 +77,7 @@ final class DemoListViewController: UIViewController {
 
     // MARK: - 模拟刷新 / 加载更多
 
+    /// Simulates refreshing the list back to its initial row count.
     @objc private func handleRefresh() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self else { return }
@@ -70,6 +90,7 @@ final class DemoListViewController: UIViewController {
         }
     }
 
+    /// Simulates appending another page of rows.
     private func loadMore() {
         guard !loadingMore, rowCount < 90 else { return }
         loadingMore = true
@@ -84,10 +105,23 @@ final class DemoListViewController: UIViewController {
 
 // MARK: - UITableViewDataSource / Delegate
 
+/// Supplies and handles the controller-backed list's table rows.
 extension DemoListViewController: UITableViewDataSource, UITableViewDelegate {
 
+    /// Returns the current number of simulated rows.
+    ///
+    /// - Parameters:
+    ///   - tableView: The list table view.
+    ///   - section: The requested section.
+    /// - Returns: The current row count.
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { rowCount }
 
+    /// Configures a fixed-height Example row.
+    ///
+    /// - Parameters:
+    ///   - tableView: The list table view.
+    ///   - indexPath: The row being displayed.
+    /// - Returns: A configured reusable cell.
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: Self.cellID, for: indexPath) as! DemoCell
         cell.configure(title: "\(listTitle) · 第 \(indexPath.row + 1) 条",
@@ -96,6 +130,11 @@ extension DemoListViewController: UITableViewDataSource, UITableViewDelegate {
         return cell
     }
 
+    /// Presents an alert for the selected row.
+    ///
+    /// - Parameters:
+    ///   - tableView: The list table view.
+    ///   - indexPath: The selected row.
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let alert = UIAlertController(title: listTitle,
@@ -105,6 +144,12 @@ extension DemoListViewController: UITableViewDataSource, UITableViewDelegate {
         present(alert, animated: true)
     }
 
+    /// Starts incremental loading when the final row becomes visible.
+    ///
+    /// - Parameters:
+    ///   - tableView: The list table view.
+    ///   - cell: The cell about to become visible.
+    ///   - indexPath: The cell's row.
     func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
         if enablesRefresh, indexPath.row >= rowCount - 1 { loadMore() }
     }
@@ -112,13 +157,21 @@ extension DemoListViewController: UITableViewDataSource, UITableViewDelegate {
 
 // MARK: - 固定行高 Cell
 
-/// 固定行高的示例 cell（圆点 + 标题 + 副标题），不自适应高度，渲染稳定。
+/// A fixed-height row used by controller-backed Example lists.
 private final class DemoCell: UITableViewCell {
 
+    /// The colored row marker.
     private let dot = UIView()
+    /// The row's primary label.
     private let titleLabel = UILabel()
+    /// The row's supporting label.
     private let subtitleLabel = UILabel()
 
+    /// Creates and lays out the row's reusable subviews.
+    ///
+    /// - Parameters:
+    ///   - style: The table-cell style.
+    ///   - reuseIdentifier: The cell's reuse identifier.
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         dot.layer.cornerRadius = 5
@@ -141,9 +194,18 @@ private final class DemoCell: UITableViewCell {
         ])
     }
 
+    /// Unavailable because the Example builds this cell programmatically.
+    ///
+    /// - Parameter coder: The decoder supplied by UIKit.
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// Applies row text and marker color.
+    ///
+    /// - Parameters:
+    ///   - title: The primary row text.
+    ///   - subtitle: The supporting row text.
+    ///   - accent: The marker color.
     func configure(title: String, subtitle: String, accent: UIColor) {
         titleLabel.text = title
         subtitleLabel.text = subtitle
@@ -153,18 +215,30 @@ private final class DemoCell: UITableViewCell {
 
 // MARK: - IPagingListViewDelegate
 
+/// Exposes the controller-backed list to IPagingView.
 extension DemoListViewController: IPagingListViewDelegate {
-    // 返回 `view` 会触发 loadView/viewDidLoad（本类中 view 即 tableView），确保数据源已就绪。
+    /// Returns the controller's stable root view, loading it when necessary.
+    ///
+    /// - Returns: The controller's root view.
     func listView() -> UIView { view }
+    /// Returns the stable vertical table view, loading the view hierarchy first.
+    ///
+    /// - Returns: The list's table view.
     func listScrollView() -> UIScrollView {
         _ = view // 确保视图已加载
         return tableView
     }
 
+    /// Logs when this controller-backed list becomes the settled page.
+    ///
+    /// - Parameter index: The selected page index.
     func listViewDidAppear(at index: Int) {
         print("[IPagingViewDemo][UIViewController] \(listTitle) listViewDidAppear index=\(index)")
     }
 
+    /// Logs when this controller-backed list stops being the settled page.
+    ///
+    /// - Parameter index: The previous page index.
     func listViewDidDisappear(at index: Int) {
         print("[IPagingViewDemo][UIViewController] \(listTitle) listViewDidDisappear index=\(index)")
     }

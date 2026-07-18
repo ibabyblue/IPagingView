@@ -9,32 +9,46 @@
 #if canImport(UIKit)
 import UIKit
 
-/// 内置 `IPagingTabBar` 的样式配置。
+/// Visual metrics and colors used by ``IPagingTabBar``.
 public struct IPagingTabBarStyle {
 
-    /// 选中态字体。
+    /// The font used by the selected item.
     public var selectedFont: UIFont
-    /// 未选中态字体。
+    /// The font used by unselected items.
     public var unselectedFont: UIFont
-    /// 选中态文字颜色。
+    /// The text color of the selected item.
     public var selectedColor: UIColor
-    /// 未选中态文字颜色。
+    /// The text color of unselected items.
     public var unselectedColor: UIColor
-    /// 底部指示器颜色。
+    /// The bottom indicator color.
     public var indicatorColor: UIColor
-    /// 指示器高度。
+    /// The nonnegative indicator height in points.
     public var indicatorHeight: CGFloat
-    /// 指示器宽度占单个 item 宽度的比例（0...1）。
+    /// The indicator width as a clamped `0...1` fraction of the current item width.
     public var indicatorWidthRatio: CGFloat
-    /// 相邻 item 之间的间距。
+    /// The nonnegative spacing between adjacent items, in points.
     public var itemSpacing: CGFloat
-    /// 单个 item 的最小可点击宽度。
+    /// The nonnegative minimum tappable item width, in points.
     public var minItemWidth: CGFloat
-    /// 左右两端的内边距。
+    /// The nonnegative leading and trailing content inset, in points.
     public var contentInset: CGFloat
-    /// tab 条背景色。
+    /// The tab bar background color.
     public var backgroundColor: UIColor
 
+    /// Creates a tab-bar style.
+    ///
+    /// - Parameters:
+    ///   - selectedFont: The font used by the selected item.
+    ///   - unselectedFont: The font used by unselected items.
+    ///   - selectedColor: The selected text color.
+    ///   - unselectedColor: The unselected text color.
+    ///   - indicatorColor: The bottom indicator color.
+    ///   - indicatorHeight: The indicator height in points. Negative values clamp to `0`.
+    ///   - indicatorWidthRatio: The indicator-to-item width ratio, clamped to `0...1`.
+    ///   - itemSpacing: The item spacing in points. Negative values clamp to `0`.
+    ///   - minItemWidth: The minimum item width in points. Negative values clamp to `0`.
+    ///   - contentInset: The horizontal edge inset in points. Negative values clamp to `0`.
+    ///   - backgroundColor: The tab bar background color.
     public init(
         selectedFont: UIFont = .systemFont(ofSize: 16, weight: .semibold),
         unselectedFont: UIFont = .systemFont(ofSize: 16, weight: .regular),

@@ -9,21 +9,27 @@
 #if canImport(UIKit)
 import UIKit
 
-/// 通过 KVO 观察某个 `UIScrollView` 的 `contentOffset`，把变化回调给分页协调引擎。
+/// Observes a list scroll view's content offset and forwards changes to a paging engine.
 ///
-/// 这是"去糟粕"的关键：列表无需在自己的 `scrollViewDidScroll` 里手动回调，
-/// 由分页容器统一观察。`token` 在 `deinit` 时随对象释放，自动停止观察。
+/// The observer owns the KVO token but holds the scroll view weakly. Releasing
+/// the observer or calling ``invalidate()`` stops observation.
 @MainActor
 final class ListScrollObserver {
 
-    /// 被观察的 scrollView（弱引用，避免与列表互相强持有）。
+    /// The observed scroll view, held weakly to avoid retaining the list.
     private(set) weak var scrollView: UIScrollView?
 
-    /// contentOffset 变化回调：参数为 (旧值, 新值)。
+    /// The callback receiving the old and new content offsets.
     private let onChange: (CGPoint, CGPoint) -> Void
 
+    /// The KVO token that owns the active observation.
     private var token: NSKeyValueObservation?
 
+    /// Creates and starts a content-offset observation.
+    ///
+    /// - Parameters:
+    ///   - scrollView: The list scroll view to observe weakly.
+    ///   - onChange: A main-actor callback receiving distinct old and new offsets.
     init(scrollView: UIScrollView, onChange: @escaping (CGPoint, CGPoint) -> Void) {
         self.scrollView = scrollView
         self.onChange = onChange
@@ -40,12 +46,13 @@ final class ListScrollObserver {
         }
     }
 
-    /// 主动停止观察（一般无需手动调用，对象释放即停止）。
+    /// Stops observation before the observer is released.
     func invalidate() {
         token?.invalidate()
         token = nil
     }
 
+    /// Invalidates the KVO token when the observer is released.
     deinit {
         token?.invalidate()
     }

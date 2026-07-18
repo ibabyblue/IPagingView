@@ -9,21 +9,36 @@
 #if canImport(UIKit)
 import UIKit
 
-/// 管理列表 `UIViewController` 的 parent/child 关系；纯 `UIView` 列表不会产生任何副作用。
+/// Manages UIKit child containment for controller-backed paging lists.
+///
+/// View-backed lists produce no containment side effects.
 @MainActor
 final class IPagingListControllerHost {
 
 #if DEBUG
+    /// Reports controller-backed list misuse in debug builds.
     static var issueReporter: (String) -> Void = { assertionFailure($0) }
 #endif
 
+    /// The parent controller that owns hosted list controllers.
     weak var parentViewController: UIViewController?
+    /// Controllers currently attached through this host, keyed by object identity.
     private var hostedControllers: [ObjectIdentifier: UIViewController] = [:]
 
+    /// Creates a controller host.
+    ///
+    /// - Parameter parentViewController: The parent used for UIKit containment,
+    ///   or `nil` for a view-only paging container.
     init(parentViewController: UIViewController? = nil) {
         self.parentViewController = parentViewController
     }
 
+    /// Begins containment for a controller-backed list.
+    ///
+    /// Existing containment under the configured parent is adopted. Reusing a
+    /// controller owned by another parent is rejected.
+    ///
+    /// - Parameter list: The list whose optional controller should be attached.
     func attach(_ list: IPagingListViewDelegate) {
         guard let controller = list.listViewController() else { return }
         guard let parentViewController else {
@@ -49,6 +64,9 @@ final class IPagingListControllerHost {
         hostedControllers[id] = controller
     }
 
+    /// Completes containment after a list view has entered the view hierarchy.
+    ///
+    /// - Parameter list: The installed list whose controller receives `didMove`.
     func didInstallView(for list: IPagingListViewDelegate) {
         guard let parentViewController,
               let controller = list.listViewController(),
@@ -57,17 +75,24 @@ final class IPagingListControllerHost {
         controller.didMove(toParent: parentViewController)
     }
 
+    /// Detaches a controller-backed list if it is hosted here.
+    ///
+    /// - Parameter list: The list whose optional controller should be detached.
     func detach(_ list: IPagingListViewDelegate) {
         guard let controller = list.listViewController() else { return }
         detach(controller)
     }
 
+    /// Detaches every controller currently owned by this host.
     func detachAll() {
         for (_, controller) in hostedControllers {
             detach(controller)
         }
     }
 
+    /// Completes UIKit removal for one hosted controller.
+    ///
+    /// - Parameter controller: The hosted child controller to detach.
     private func detach(_ controller: UIViewController) {
         let id = ObjectIdentifier(controller)
         guard hostedControllers[id] === controller else { return }

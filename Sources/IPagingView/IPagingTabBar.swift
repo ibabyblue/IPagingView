@@ -9,23 +9,30 @@
 #if canImport(UIKit)
 import UIKit
 
-/// 内置的轻量分段 tab 条，作为分页的悬停 pin 视图使用。
+/// A lightweight, horizontally scrollable tab bar for use as a paging pin.
 ///
-/// - 点击某个标题会驱动分页内容切换到对应页；
-/// - 分页横向滚动时，底部指示器与文字高亮会"跟手"连续过渡；
-/// - 标题超出宽度时自动横向滚动，并保持当前项可见。
-///
-/// 它实现了 `IPagingPinView`，传给 `IPagingConfigurator.pin(_:height:)` 即可自动联动。
+/// Taps select a page, while horizontal paging continuously interpolates the
+/// indicator and label colors. When titles exceed the available width, the tab
+/// bar scrolls automatically to keep the active indicator visible.
 public final class IPagingTabBar: UIView, IPagingPinView {
 
     // MARK: - Public
 
-    /// 用户选中某页时回调（一般由分页容器注入接管，无需手动设置）。
+    /// The callback invoked when the user selects a tab index.
+    ///
+    /// A paging container normally installs this callback automatically.
     public var onPagingSelect: ((Int) -> Void)?
 
+    /// The immutable titles displayed in page order.
     private let titles: [String]
+    /// The immutable visual style used to lay out and render the tab bar.
     private let style: IPagingTabBarStyle
 
+    /// Creates a tab bar for a set of page titles.
+    ///
+    /// - Parameters:
+    ///   - titles: Page titles in the same order as the configured lists.
+    ///   - style: The fonts, colors, and metrics used by the tab bar.
     public init(titles: [String], style: IPagingTabBarStyle = .init()) {
         self.titles = titles
         self.style = style
@@ -34,13 +41,18 @@ public final class IPagingTabBar: UIView, IPagingPinView {
         setup()
     }
 
+    /// The number of title items used for configuration assertions.
     var itemCount: Int { titles.count }
 
+    /// Unavailable because the tab bar supports programmatic construction only.
+    ///
+    /// - Parameter coder: The decoder supplied by UIKit.
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     // MARK: - Subviews
 
+    /// The internal scroll view that hosts labels and the indicator.
     private let scrollView: UIScrollView = {
         let sv = UIScrollView()
         sv.showsHorizontalScrollIndicator = false
@@ -50,13 +62,17 @@ public final class IPagingTabBar: UIView, IPagingPinView {
         return sv
     }()
 
+    /// The bottom indicator that tracks continuous page progress.
     private let indicator = UIView()
+    /// The title labels in page order.
     private var labels: [UILabel] = []
+    /// The most recently calculated frames for title items.
     private var itemFrames: [CGRect] = []
 
-    /// 当前连续进度，layoutSubviews 后用于复位指示器。
+    /// The last continuous page progress, reapplied after layout.
     private var progress: CGFloat = 0
 
+    /// Builds labels, gestures, and the bottom indicator.
     private func setup() {
         addSubview(scrollView)
         indicator.backgroundColor = style.indicatorColor
@@ -80,6 +96,7 @@ public final class IPagingTabBar: UIView, IPagingPinView {
 
     // MARK: - Layout
 
+    /// Measures title items, updates the scroll content size, and reapplies progress.
     public override func layoutSubviews() {
         super.layoutSubviews()
         scrollView.frame = bounds
@@ -106,6 +123,9 @@ public final class IPagingTabBar: UIView, IPagingPinView {
 
     // MARK: - IPagingPinView
 
+    /// Applies continuous page progress to the tab bar.
+    ///
+    /// - Parameter progress: Progress measured in pages.
     public func pagingDidScroll(toProgress progress: CGFloat) {
         self.progress = progress
         applyProgress(progress, animated: false)
@@ -113,6 +133,9 @@ public final class IPagingTabBar: UIView, IPagingPinView {
 
     // MARK: - Interaction
 
+    /// Forwards a tapped label's page index to the selection callback.
+    ///
+    /// - Parameter gesture: The label's tap recognizer.
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
         guard let index = gesture.view?.tag else { return }
         onPagingSelect?(index)
@@ -120,6 +143,11 @@ public final class IPagingTabBar: UIView, IPagingPinView {
 
     // MARK: - Progress 驱动
 
+    /// Interpolates the indicator, label appearance, and visible scroll position.
+    ///
+    /// - Parameters:
+    ///   - progress: Continuous page progress.
+    ///   - animated: Reserved for callers that may choose animated application.
     private func applyProgress(_ progress: CGFloat, animated: Bool) {
         guard !itemFrames.isEmpty else { return }
         let count = itemFrames.count
@@ -150,7 +178,9 @@ public final class IPagingTabBar: UIView, IPagingPinView {
         keepVisible(centerX: centerX)
     }
 
-    /// 让指示器中心尽量保持在可视区域中部，实现 tab 条自动横向滚动。
+    /// Scrolls horizontally to keep an indicator center near the viewport center.
+    ///
+    /// - Parameter centerX: The indicator center in scroll-content coordinates.
     private func keepVisible(centerX: CGFloat) {
         let halfWidth = scrollView.bounds.width / 2
         let maxOffsetX = max(0, scrollView.contentSize.width - scrollView.bounds.width)
@@ -160,10 +190,24 @@ public final class IPagingTabBar: UIView, IPagingPinView {
 
     // MARK: - 数值辅助
 
+    /// Linearly interpolates between two scalar values.
+    ///
+    /// - Parameters:
+    ///   - a: The value at progress `0`.
+    ///   - b: The value at progress `1`.
+    ///   - t: Interpolation progress, clamped to `0...1`.
+    /// - Returns: The interpolated value.
     private func lerp(_ a: CGFloat, _ b: CGFloat, _ t: CGFloat) -> CGFloat {
         a + (b - a) * PagingMath.clamp(t, 0, 1)
     }
 
+    /// Linearly blends two RGB colors.
+    ///
+    /// - Parameters:
+    ///   - from: The color at progress `0`.
+    ///   - to: The color at progress `1`.
+    ///   - t: Blend progress, clamped to `0...1`.
+    /// - Returns: The interpolated color.
     private func blend(_ from: UIColor, _ to: UIColor, _ t: CGFloat) -> UIColor {
         let t = PagingMath.clamp(t, 0, 1)
         var fr: CGFloat = 0, fg: CGFloat = 0, fb: CGFloat = 0, fa: CGFloat = 0

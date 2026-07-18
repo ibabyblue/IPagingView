@@ -9,10 +9,12 @@
 import UIKit
 import IPagingView
 
-/// Smooth 版示例：`UIViewController` 列表 + `parentViewController`，并展示连续滚动体验。
+/// Demonstrates continuous smooth scrolling with either list ownership model.
 final class SmoothPagingDemoVC: UIViewController {
 
+    /// The list ownership model selected by the Example menu.
     private let listKind: DemoListKind
+    /// The titles and accents used to create matching tabs and lists.
     private static let tabs: [(title: String, accent: UIColor)] = [
         ("推荐", .systemBlue),
         ("热门", .systemOrange),
@@ -21,18 +23,26 @@ final class SmoothPagingDemoVC: UIViewController {
         ("附近", .systemTeal),
         ("视频", .systemPurple),
     ]
+    /// The stable list objects retained for this scenario.
     private lazy var lists = Self.tabs.map { tab in
         listKind.makeList(title: tab.title, accent: tab.accent)
     }
 
+    /// Creates the smooth scenario for a list ownership model.
+    ///
+    /// - Parameter listKind: The list ownership model to demonstrate.
     init(listKind: DemoListKind) {
         self.listKind = listKind
         super.init(nibName: nil, bundle: nil)
     }
 
+    /// Unavailable because the Example builds this controller programmatically.
+    ///
+    /// - Parameter coder: The decoder supplied by UIKit.
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// Builds and constrains the smooth paging interface.
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground

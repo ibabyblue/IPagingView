@@ -8,14 +8,23 @@
 
 import UIKit
 
-/// 示例 header：一张带渐变背景的个人资料卡，用来演示"可滑出的 header"。
+/// A gradient profile card that demonstrates the shared collapsible header.
 final class DemoHeaderView: UIView {
 
+    /// The header's gradient background layer.
     private let gradient = CAGradientLayer()
+    /// The profile avatar label.
     private let avatar = UILabel()
+    /// The primary header title label.
     private let nameLabel = UILabel()
+    /// The supporting header description label.
     private let bioLabel = UILabel()
 
+    /// Creates a profile-style header with customizable text.
+    ///
+    /// - Parameters:
+    ///   - title: The primary title.
+    ///   - subtitle: The supporting description.
     init(title: String = "IPagingView", subtitle: String = "header 会随列表上滑而滑出 ↑") {
         super.init(frame: .zero)
         gradient.colors = [UIColor.systemIndigo.cgColor, UIColor.systemPurple.cgColor]
@@ -42,9 +51,13 @@ final class DemoHeaderView: UIView {
         [avatar, nameLabel, bioLabel].forEach { addSubview($0) }
     }
 
+    /// Unavailable because the Example builds this view programmatically.
+    ///
+    /// - Parameter coder: The decoder supplied by UIKit.
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// Sizes the background and profile labels for the current bounds.
     override func layoutSubviews() {
         super.layoutSubviews()
         gradient.frame = bounds

@@ -9,11 +9,11 @@
 #if canImport(UIKit)
 import UIKit
 
-/// Smooth 版分页视图：淘宝 / 转转首页那种连续平滑滚动。
+/// A continuous nested-scrolling container with a collapsible floating header and pin.
 ///
-/// 与经典版不同，header 不再属于一个外层 tableView，而是"借位"在每个列表自身的滚动里
-/// （通过 `contentInset.top` 预留空间），再用一个浮动的 header 容器盖在顶部、随当前列表的
-/// `contentOffset` 实时定位。因此从 header 顶部用力上滑时，下面的列表会**连续滚动**、不会在 pin 处停顿。
+/// Each list reserves header and pin space in its own content inset. A floating
+/// header container follows the current list's offset, allowing one uninterrupted
+/// fling from the header into list content.
 ///
 /// ```swift
 /// let paging = IPagingSmoothView(parentViewController: self) { make in
@@ -26,8 +26,13 @@ public final class IPagingSmoothView: UIView {
 
     // MARK: - 公开 API
 
+    /// The currently settled page index.
     public var currentIndex: Int { container.currentIndex }
 
+    /// Rebuilds the list generation while preserving header and pin configuration.
+    ///
+    /// Prepared list insets, indicator insets, adjustment behavior, and
+    /// `scrollsToTop` values are restored before old lists are discarded.
     public func reloadData() {
         restorePreparedLists()
         attachedScrollViews.removeAll()
@@ -35,6 +40,13 @@ public final class IPagingSmoothView: UIView {
         container.reload()
     }
 
+    /// Scrolls to a page after clamping the requested index.
+    ///
+    /// Calling this method for an empty data source is a no-op.
+    ///
+    /// - Parameters:
+    ///   - index: The requested page index.
+    ///   - animated: Whether to animate the horizontal transition.
     public func scrollToList(at index: Int, animated: Bool) {
         guard let target = container.targetIndex(for: index) else { return }
         if animated {
@@ -46,30 +58,46 @@ public final class IPagingSmoothView: UIView {
 
     // MARK: - 配置与子视图
 
+    /// The immutable builder result used by this container.
     private let configurator = IPagingConfigurator()
+    /// The horizontal container that owns lazy list pages.
     private let container = IPagingListContainerView()
+    /// The helper that manages child containment for controller-backed lists.
     private let controllerHost: IPagingListControllerHost
-    /// 浮动的 header 容器（上半部 header，下半部 pin），盖在列表之上。
+    /// The floating overlay that stacks the header above the pin.
     private let headerContainer = UIView()
 
+    /// The configured nonnegative header height in points.
     private var headerHeight: CGFloat { configurator.headerHeight }
+    /// The configured nonnegative pin height in points.
     private var pinHeight: CGFloat { configurator.pinHeight }
-    /// 每个列表顶部预留的总空间。
+    /// The total top space reserved in each list for the header and pin.
     private var totalTop: CGFloat { headerHeight + pinHeight }
 
     // MARK: - 协调状态
 
+    /// Scroll observers keyed by list scroll-view object identity.
     private var observers: [ObjectIdentifier: ListScrollObserver] = [:]
+    /// Scroll-view identities already prepared for smooth coordination.
     private var attachedScrollViews: Set<ObjectIdentifier> = []
+    /// Caller-owned scroll state captured before smooth preparation.
     private var originalScrollStates: [ObjectIdentifier: ListScrollState] = [:]
-    /// header 已被隐藏的高度，范围 0...headerHeight；用于在切页时保持 header 连续。
+    /// The hidden header distance, clamped to `0...headerHeight`.
     private var headerScrolled: CGFloat = 0
-    /// 由 tab 点击触发的翻页动画进行中：期间不让中间进度回拨 pin。
+    /// A value that suppresses intermediate pin progress during tab-driven animation.
     private var isTapScrolling = false
+    /// A value that prevents applying the configured initial index more than once.
     private var didApplyDefaultIndex = false
 
     // MARK: - Init
 
+    /// Creates a smooth paging container for view-backed lists.
+    ///
+    /// Use the parent-controller initializer when any list is backed by a
+    /// `UIViewController`.
+    ///
+    /// - Parameter configure: A closure that configures the header, pin, lists,
+    ///   and initial page before setup begins.
     public init(configure: (IPagingConfigurator) -> Void) {
         self.controllerHost = IPagingListControllerHost()
         super.init(frame: .zero)
@@ -77,7 +105,11 @@ public final class IPagingSmoothView: UIView {
         setup()
     }
 
-    /// 创建分页视图，并让容器自动管理列表 `UIViewController` 的 child containment。
+    /// Creates a smooth paging container with automatic list-controller containment.
+    ///
+    /// - Parameters:
+    ///   - parentViewController: The controller that owns controller-backed lists.
+    ///   - configure: A closure that configures the header, pin, lists, and initial page.
     public init(parentViewController: UIViewController, configure: (IPagingConfigurator) -> Void) {
         self.controllerHost = IPagingListControllerHost(parentViewController: parentViewController)
         super.init(frame: .zero)
@@ -85,11 +117,15 @@ public final class IPagingSmoothView: UIView {
         setup()
     }
 
+    /// Unavailable because paging containers support programmatic construction only.
+    ///
+    /// - Parameter coder: The decoder supplied by UIKit.
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     // MARK: - Setup
 
+    /// Connects the list container, prepares lists, builds the header overlay, and wires the pin.
     private func setup() {
         clipsToBounds = true // 裁剪滚出顶部的 header，避免溢出到分页视图之外
         container.controllerHost = controllerHost
@@ -129,8 +165,10 @@ public final class IPagingSmoothView: UIView {
         assertPinCountMatchesListCountIfNeeded()
     }
 
+    /// The configured pin when it supports two-way paging synchronization.
     private var pin: (any IPagingPinView)? { configurator.pinView as? any IPagingPinView }
 
+    /// Restores every caller-owned list scroll state when the container is released.
     deinit {
         MainActor.assumeIsolated {
             restorePreparedLists()
@@ -139,6 +177,7 @@ public final class IPagingSmoothView: UIView {
 
     // MARK: - Layout
 
+    /// Sizes the page container and header overlay, then applies initial selection.
     public override func layoutSubviews() {
         super.layoutSubviews()
         container.frame = bounds
@@ -148,6 +187,7 @@ public final class IPagingSmoothView: UIView {
         applyDefaultIndexIfNeeded()
     }
 
+    /// Applies the configured initial page after the container obtains a nonzero width.
     private func applyDefaultIndexIfNeeded() {
         guard !didApplyDefaultIndex, bounds.width > 0, configurator.listCount() > 0 else { return }
         didApplyDefaultIndex = true
@@ -156,6 +196,12 @@ public final class IPagingSmoothView: UIView {
 
     // MARK: - 列表准备
 
+    /// Captures and adjusts one list's scroll state for floating-header coordination.
+    ///
+    /// Repeated calls for the same scroll-view identity do not overwrite the
+    /// original state or install a duplicate observer.
+    ///
+    /// - Parameter scrollView: The stable vertical scroll view returned by a list.
     private func prepareList(_ scrollView: UIScrollView) {
         let id = ObjectIdentifier(scrollView)
         if originalScrollStates[id] == nil {
@@ -177,18 +223,30 @@ public final class IPagingSmoothView: UIView {
         }
     }
 
-    /// 依据当前 header 隐藏量得到列表应处的 contentOffset.y。
+    /// Calculates the list offset matching the current hidden-header distance.
+    ///
+    /// - Parameter scrollView: The prepared list scroll view.
+    /// - Returns: The coordinated resting vertical content offset.
     private func restingOffsetY(for scrollView: UIScrollView) -> CGFloat {
         -(originalTopInset(for: scrollView) + totalTop) + headerScrolled
     }
 
-    /// pin 贴顶时（header 完全隐藏）列表的临界 contentOffset.y。
+    /// Calculates the list offset at which the header is fully hidden.
+    ///
+    /// - Parameter scrollView: The prepared list scroll view.
+    /// - Returns: The vertical offset where the pin reaches the top edge.
     private func criticalOffsetY(for scrollView: UIScrollView) -> CGFloat {
         -(originalTopInset(for: scrollView) + totalTop) + headerHeight
     }
 
     // MARK: - 滚动联动
 
+    /// Updates the floating header and synchronizes neighboring loaded lists.
+    ///
+    /// Only the current list drives header state. Neighbor lists are aligned to
+    /// prevent header jumps when horizontal selection changes.
+    ///
+    /// - Parameter scrollView: The list scroll view whose offset changed.
     private func smoothListDidScroll(_ scrollView: UIScrollView) {
         // 仅当前列表驱动 header；其余列表的 offset 变化由本方法同步而来，忽略其回调。
         guard scrollView === container.currentList()?.listScrollView() else { return }
@@ -216,15 +274,20 @@ public final class IPagingSmoothView: UIView {
         }
     }
 
-    /// 浮动 header 的竖直位置：随 header 隐藏量上移，pin 到顶后停住。
+    /// Positions the floating header overlay from the hidden-header distance.
     private func layoutHeaderContainer() {
         headerContainer.frame = CGRect(x: 0, y: -headerScrolled, width: bounds.width, height: totalTop)
     }
 
+    /// Returns the caller-owned top content inset captured before preparation.
+    ///
+    /// - Parameter scrollView: The prepared list scroll view.
+    /// - Returns: The original top inset, or `0` when no state is available.
     private func originalTopInset(for scrollView: UIScrollView) -> CGFloat {
         originalScrollStates[ObjectIdentifier(scrollView)]?.contentInset.top ?? 0
     }
 
+    /// Enables status-bar scroll-to-top only on the currently selected loaded list.
     private func updateLoadedListsScrollsToTop() {
         container.forEachLoadedList { [weak self] _, list in
             guard let self else { return }
@@ -233,6 +296,7 @@ public final class IPagingSmoothView: UIView {
         }
     }
 
+    /// Invalidates observers and restores all caller-owned scroll-view values.
     private func restorePreparedLists() {
         for (_, observer) in observers {
             observer.invalidate()
@@ -244,6 +308,7 @@ public final class IPagingSmoothView: UIView {
         originalScrollStates.removeAll()
     }
 
+    /// Reports a debug assertion when a built-in tab bar and list count disagree.
     private func assertPinCountMatchesListCountIfNeeded() {
         guard let tabBar = configurator.pinView as? IPagingTabBar else { return }
         let listCount = configurator.listCount()
@@ -252,14 +317,23 @@ public final class IPagingSmoothView: UIView {
     }
 }
 
+/// Captures caller-owned scroll-view values changed by the smooth engine.
 @MainActor
 private struct ListScrollState {
+    /// The scroll view that owns the captured state, held weakly.
     weak var scrollView: UIScrollView?
+    /// The original content inset.
     let contentInset: UIEdgeInsets
+    /// The original vertical scroll-indicator insets.
     let verticalScrollIndicatorInsets: UIEdgeInsets
+    /// The original automatic content-inset adjustment behavior.
     let contentInsetAdjustmentBehavior: UIScrollView.ContentInsetAdjustmentBehavior
+    /// The original status-bar scroll-to-top participation value.
     let scrollsToTop: Bool
 
+    /// Captures the values that smooth preparation may change.
+    ///
+    /// - Parameter scrollView: The list scroll view whose values are captured.
     init(_ scrollView: UIScrollView) {
         self.scrollView = scrollView
         self.contentInset = scrollView.contentInset
@@ -268,6 +342,9 @@ private struct ListScrollState {
         self.scrollsToTop = scrollView.scrollsToTop
     }
 
+    /// Restores the captured values to a surviving list scroll view.
+    ///
+    /// - Parameter scrollView: The list scroll view to restore.
     func restore(to scrollView: UIScrollView) {
         scrollView.contentInset = contentInset
         scrollView.verticalScrollIndicatorInsets = verticalScrollIndicatorInsets

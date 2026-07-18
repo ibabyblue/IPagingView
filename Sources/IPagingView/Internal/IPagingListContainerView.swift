@@ -9,39 +9,45 @@
 #if canImport(UIKit)
 import UIKit
 
-/// 横向分页的列表容器：用一个 `isPagingEnabled` 的 `UIScrollView` 承载多个列表。
+/// Hosts lazily loaded lists in a horizontally paging scroll view.
 ///
-/// 采用 JXPagingView 中"无副作用"的 scrollView 方案：列表**按需懒创建**，
-/// 一旦创建便保活直到 `reload()`，从而保留各列表的滚动位置与状态，
-/// 也规避了 collectionView 复用导致的下拉刷新回调丢失问题。
+/// Lists are retained after first loading until ``reload()``. This preserves each
+/// list's scroll position, refresh controls, and controller identity across paging.
 @MainActor
 final class IPagingListContainerView: UIView, UIScrollViewDelegate {
 
     // MARK: - 数据源
 
+    /// A closure returning the current number of pages.
     var listCount: () -> Int = { 0 }
+    /// A closure returning the stable list object for a valid page index.
     var listProvider: (Int) -> IPagingListViewDelegate = {
         fatalError("listProvider 未设置，索引 \($0)")
     }
+    /// The optional host that manages controller-backed list containment.
     var controllerHost: IPagingListControllerHost?
 
     // MARK: - 回调
 
-    /// 横向滚动时回调连续进度（以"页"为单位）。
+    /// A callback that receives continuous horizontal progress measured in pages.
     var onProgress: ((CGFloat) -> Void)?
-    /// 某个列表首次被创建并加入容器时回调，便于引擎挂载滚动观察、设置 inset 等。
+    /// A callback invoked after a list is created and installed for the first time.
     var onListLoaded: ((Int, IPagingListViewDelegate) -> Void)?
-    /// 翻页稳定后当前页索引发生变化时回调。
+    /// A callback invoked after paging settles on an index.
     var onIndexChanged: ((Int) -> Void)?
-    /// 用户开始拖拽横向滚动时回调。
+    /// A callback invoked when the user begins horizontal dragging.
     var willBeginDragging: (() -> Void)?
 
     // MARK: - 状态
 
+    /// The page index nearest to the current horizontal offset.
     private(set) var currentIndex: Int = 0
+    /// Lists retained by page index for the current data-source generation.
     private var loadedLists: [Int: IPagingListViewDelegate] = [:]
+    /// The index that most recently received an appearance callback.
     private var lastAppearedIndex: Int?
 
+    /// The horizontally paging scroll view that owns installed list views.
     let scrollView: UIScrollView = {
         let sv = UIScrollView()
         sv.isPagingEnabled = true
@@ -55,37 +61,57 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
 
     // MARK: - Init
 
+    /// Creates the container and installs its horizontal scroll view.
+    ///
+    /// - Parameter frame: The container's initial frame.
     override init(frame: CGRect) {
         super.init(frame: frame)
         scrollView.delegate = self
         addSubview(scrollView)
     }
 
+    /// Unavailable because the container supports programmatic construction only.
+    ///
+    /// - Parameter coder: The decoder supplied by UIKit.
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     // MARK: - 查询
 
-    /// 返回已加载的列表（未加载则为 nil）。
+    /// Returns a list only when that page has already loaded.
+    ///
+    /// - Parameter index: The page index to query.
+    /// - Returns: The retained list, or `nil` when the page is not loaded.
     func list(at index: Int) -> IPagingListViewDelegate? { loadedLists[index] }
 
-    /// 当前页对应的列表（若已加载）。
+    /// Returns the loaded list for ``currentIndex``.
+    ///
+    /// - Returns: The current list, or `nil` before it is installed.
     func currentList() -> IPagingListViewDelegate? { loadedLists[currentIndex] }
 
-    /// 将外部页码转换为当前数据源范围内的合法页码。
+    /// Converts an external page index to the current data-source range.
+    ///
+    /// - Parameter index: The requested page index.
+    /// - Returns: A clamped index, or `nil` when the data source is empty.
     func targetIndex(for index: Int) -> Int? {
         let count = listCount()
         guard count > 0 else { return nil }
         return PagingMath.clamp(index, 0, count - 1)
     }
 
-    /// 遍历所有已加载列表。
+    /// Visits every list loaded in the current data-source generation.
+    ///
+    /// - Parameter body: A closure receiving each page index and list object.
     func forEachLoadedList(_ body: (Int, IPagingListViewDelegate) -> Void) {
         for (index, list) in loadedLists { body(index, list) }
     }
 
     // MARK: - 控制
 
+    /// Discards loaded lists, detaches hosted controllers, and loads the current window again.
+    ///
+    /// The current index is clamped to the new list count. The currently visible
+    /// list receives a disappearance callback before the old generation is removed.
     func reload() {
         disappearCurrentListIfNeeded()
         controllerHost?.detachAll()
@@ -100,6 +126,14 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
         commitVisibleIndex(currentIndex)
     }
 
+    /// Scrolls to a clamped page index.
+    ///
+    /// A nonanimated transition commits visibility and emits progress and index
+    /// callbacks synchronously. An animated transition commits when scrolling settles.
+    ///
+    /// - Parameters:
+    ///   - index: The requested page index.
+    ///   - animated: Whether UIKit should animate the horizontal offset change.
     func scroll(toIndex index: Int, animated: Bool) {
         guard let target = targetIndex(for: index), bounds.width > 0 else { return }
         scrollView.setContentOffset(CGPoint(x: CGFloat(target) * bounds.width, y: 0), animated: animated)
@@ -114,6 +148,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
 
     // MARK: - Layout
 
+    /// Sizes horizontal pages, preserves current-page alignment, and loads neighbors.
     override func layoutSubviews() {
         super.layoutSubviews()
         let count = listCount()
@@ -134,6 +169,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
 
     // MARK: - 懒加载
 
+    /// Loads the current page and one neighboring page on each side when needed.
     private func loadVisibleLists() {
         let count = listCount()
         guard count > 0, bounds.width > 0,
@@ -155,10 +191,16 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
 
     // MARK: - UIScrollViewDelegate
 
+    /// Notifies the owning engine that horizontal user interaction began.
+    ///
+    /// - Parameter scrollView: The container's horizontal scroll view.
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
         willBeginDragging?()
     }
 
+    /// Emits continuous progress and updates the lazy-loading window during paging.
+    ///
+    /// - Parameter scrollView: The container's horizontal scroll view.
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         let count = listCount()
         let progress = PagingMath.progress(offsetX: scrollView.contentOffset.x, pageWidth: bounds.width, count: count)
@@ -171,12 +213,24 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
         }
     }
 
+    /// Commits the visible index after deceleration ends.
+    ///
+    /// - Parameter scrollView: The container's horizontal scroll view.
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { settle() }
+    /// Commits the visible index after a programmatic scroll animation ends.
+    ///
+    /// - Parameter scrollView: The container's horizontal scroll view.
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { settle() }
+    /// Commits immediately when dragging ends without deceleration.
+    ///
+    /// - Parameters:
+    ///   - scrollView: The container's horizontal scroll view.
+    ///   - decelerate: Whether UIKit will continue decelerating.
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
         if !decelerate { settle() }
     }
 
+    /// Resolves the nearest page, loads its window, commits visibility, and emits selection.
     private func settle() {
         let count = listCount()
         let index = PagingMath.index(offsetX: scrollView.contentOffset.x, pageWidth: bounds.width, count: count)
@@ -186,6 +240,9 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
         onIndexChanged?(index)
     }
 
+    /// Sends balanced disappearance and appearance callbacks for a settled page.
+    ///
+    /// - Parameter index: The valid page index that became visible.
     private func commitVisibleIndex(_ index: Int) {
         guard targetIndex(for: index) != nil else { return }
         guard lastAppearedIndex != index else { return }
@@ -199,6 +256,7 @@ final class IPagingListContainerView: UIView, UIScrollViewDelegate {
         loadedLists[index]?.listViewDidAppear(at: index)
     }
 
+    /// Sends a final disappearance callback before the current generation is removed.
     private func disappearCurrentListIfNeeded() {
         guard let index = lastAppearedIndex else { return }
         loadedLists[index]?.listViewDidDisappear(at: index)

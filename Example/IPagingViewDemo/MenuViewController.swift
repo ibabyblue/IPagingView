@@ -8,17 +8,23 @@
 
 import UIKit
 
-/// Demo 入口：列出全部示例场景，点击进入。
+/// Lists every Example scenario for view-backed and controller-backed pages.
 final class MenuViewController: UITableViewController {
 
+    /// Describes one selectable paging scenario.
     private struct Demo {
+        /// The primary scenario name.
         let title: String
+        /// Produces implementation-specific supporting text.
         let subtitle: (DemoListKind) -> String
+        /// Creates the destination for a selected list implementation.
         let make: (DemoListKind) -> UIViewController
     }
 
+    /// The list implementation selected by the segmented control.
     private var listKind: DemoListKind = .uiView
 
+    /// The complete catalog shared by both list implementations.
     private let demos: [Demo] = [
         Demo(title: "经典悬停",
              subtitle: { "\($0.title) 列表：header 滑出 + tab 条悬停" },
@@ -34,6 +40,7 @@ final class MenuViewController: UITableViewController {
              make: { RefreshListDemoVC(listKind: $0) }),
     ]
 
+    /// Configures the scenario table and list-implementation selector.
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "IPagingView"
@@ -46,10 +53,22 @@ final class MenuViewController: UITableViewController {
         navigationItem.titleView = segmented
     }
 
+    /// Returns the number of scenarios in the catalog.
+    ///
+    /// - Parameters:
+    ///   - tableView: The menu table view.
+    ///   - section: The requested section.
+    /// - Returns: The number of available scenarios.
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         demos.count
     }
 
+    /// Configures a menu row for its scenario and current list implementation.
+    ///
+    /// - Parameters:
+    ///   - tableView: The menu table view.
+    ///   - indexPath: The row being displayed.
+    /// - Returns: A configured scenario cell.
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "Cell", for: indexPath)
         let demo = demos[indexPath.row]
@@ -62,6 +81,11 @@ final class MenuViewController: UITableViewController {
         return cell
     }
 
+    /// Opens the selected scenario using the current list implementation.
+    ///
+    /// - Parameters:
+    ///   - tableView: The menu table view.
+    ///   - indexPath: The selected scenario row.
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let demo = demos[indexPath.row]
@@ -71,6 +95,9 @@ final class MenuViewController: UITableViewController {
         navigationController?.pushViewController(vc, animated: true)
     }
 
+    /// Updates the list implementation and refreshes scenario descriptions.
+    ///
+    /// - Parameter sender: The segmented control choosing the implementation.
     @objc private func listKindChanged(_ sender: UISegmentedControl) {
         listKind = sender.selectedSegmentIndex == 0 ? .uiView : .viewController
         tableView.reloadData()

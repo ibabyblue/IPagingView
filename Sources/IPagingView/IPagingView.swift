@@ -9,10 +9,11 @@
 #if canImport(UIKit)
 import UIKit
 
-/// 经典版分页视图：header 可随内容上滑而滑出，pin（tab 条）悬停在顶部，下方是横向分页的多列表。
+/// A classic nested-scrolling container with a collapsible header and pinned control.
 ///
-/// 从 header 顶部用力上滑时，内容会在 pin 处停住（这是经典方案的固有行为；若需要"淘宝式"连续滚动，
-/// 请使用 `IPagingSmoothView`）。
+/// The outer table view consumes vertical movement until the header is hidden;
+/// the current list then scrolls beneath the pinned view. Choose
+/// ``IPagingSmoothView`` when momentum should continue directly into the list.
 ///
 /// ```swift
 /// let paging = IPagingView(parentViewController: self) { make in
@@ -25,10 +26,13 @@ public final class IPagingView: UIView {
 
     // MARK: - 公开 API
 
-    /// 当前页索引。
+    /// The currently settled page index.
     public var currentIndex: Int { container.currentIndex }
 
-    /// 重新加载列表数据（保留 header / pin 配置）。
+    /// Rebuilds the list generation while preserving header and pin configuration.
+    ///
+    /// Loaded lists are removed, controller containment is detached, and observed
+    /// `scrollsToTop` values are restored before the current index is reloaded.
     public func reloadData() {
         restoreObservedScrollsToTop()
         attachedScrollViews.removeAll()
@@ -37,7 +41,13 @@ public final class IPagingView: UIView {
         tableView.reloadData()
     }
 
-    /// 滚动到指定页。
+    /// Scrolls to a page after clamping the requested index.
+    ///
+    /// Calling this method for an empty data source is a no-op.
+    ///
+    /// - Parameters:
+    ///   - index: The requested page index.
+    ///   - animated: Whether to animate the horizontal transition.
     public func scrollToList(at index: Int, animated: Bool) {
         guard let target = container.targetIndex(for: index) else { return }
         if animated {
@@ -49,28 +59,42 @@ public final class IPagingView: UIView {
 
     // MARK: - 配置与子视图
 
+    /// The immutable builder result used by this container.
     private let configurator = IPagingConfigurator()
+    /// The horizontal container that owns lazy list pages.
     private let container = IPagingListContainerView()
+    /// The helper that manages child containment for controller-backed lists.
     private let controllerHost: IPagingListControllerHost
+    /// The outer table view that scrolls the header and pins the section header.
     private lazy var tableView = IPagingMainTableView(frame: .zero, style: .plain)
 
-    /// 临界点：主表滚到该 contentOffset.y 时 pin 恰好贴顶、header 完全滑出。
+    /// The outer offset at which the header is hidden and the pin reaches the top edge.
     private var criticalPoint: CGFloat { configurator.headerHeight }
 
     // MARK: - 协调状态
 
-    /// 每个已加载列表 scrollView 的滚动观察者，key 为 scrollView 的对象标识。
+    /// Scroll observers keyed by list scroll-view object identity.
     private var observers: [ObjectIdentifier: ListScrollObserver] = [:]
+    /// Scroll-view identities that already have observation and restoration state.
     private var attachedScrollViews: Set<ObjectIdentifier> = []
+    /// Caller-owned `scrollsToTop` values saved before the engine disables them.
     private var originalScrollsToTop: [ObjectIdentifier: Bool] = [:]
-    /// 横向翻页进行中时暂停竖向联动。
+    /// A value indicating that user-driven horizontal paging is in progress.
     private var isHorizontalScrolling = false
-    /// 由 tab 点击触发的翻页动画进行中：期间不让中间进度回拨 pin，避免指示器来回闪动。
+    /// A value that suppresses intermediate pin progress during tab-driven animation.
     private var isTapScrolling = false
+    /// A value that prevents applying the configured initial index more than once.
     private var didApplyDefaultIndex = false
 
     // MARK: - Init
 
+    /// Creates a classic paging container for view-backed lists.
+    ///
+    /// Use the parent-controller initializer when any list is backed by a
+    /// `UIViewController`.
+    ///
+    /// - Parameter configure: A closure that configures the header, pin, lists,
+    ///   and initial page before setup begins.
     public init(configure: (IPagingConfigurator) -> Void) {
         self.controllerHost = IPagingListControllerHost()
         super.init(frame: .zero)
@@ -78,7 +102,11 @@ public final class IPagingView: UIView {
         setup()
     }
 
-    /// 创建分页视图，并让容器自动管理列表 `UIViewController` 的 child containment。
+    /// Creates a classic paging container with automatic list-controller containment.
+    ///
+    /// - Parameters:
+    ///   - parentViewController: The controller that owns controller-backed lists.
+    ///   - configure: A closure that configures the header, pin, lists, and initial page.
     public init(parentViewController: UIViewController, configure: (IPagingConfigurator) -> Void) {
         self.controllerHost = IPagingListControllerHost(parentViewController: parentViewController)
         super.init(frame: .zero)
@@ -86,23 +114,29 @@ public final class IPagingView: UIView {
         setup()
     }
 
+    /// Restores caller-owned `scrollsToTop` values when the container is released.
     deinit {
         MainActor.assumeIsolated {
             restoreObservedScrollsToTop()
         }
     }
 
+    /// Unavailable because paging containers support programmatic construction only.
+    ///
+    /// - Parameter coder: The decoder supplied by UIKit.
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     // MARK: - Setup
 
+    /// Connects the horizontal container, outer table view, and optional pin.
     private func setup() {
         setupContainer()
         setupTableView()
         setupPin()
     }
 
+    /// Installs list data and paging callbacks on the horizontal container.
     private func setupContainer() {
         container.controllerHost = controllerHost
         container.listCount = configurator.listCount
@@ -127,6 +161,7 @@ public final class IPagingView: UIView {
         }
     }
 
+    /// Configures the outer table view and installs the optional header wrapper.
     private func setupTableView() {
         tableView.dataSource = self
         tableView.delegate = self
@@ -149,8 +184,10 @@ public final class IPagingView: UIView {
         }
     }
 
+    /// The configured pin when it supports two-way paging synchronization.
     private var pin: (any IPagingPinView)? { configurator.pinView as? any IPagingPinView }
 
+    /// Connects pin selection to nonanimated page selection and checks tab count.
     private func setupPin() {
         if let pinView = pin {
             pinView.onPagingSelect = { [weak self] index in
@@ -160,6 +197,7 @@ public final class IPagingView: UIView {
         assertPinCountMatchesListCountIfNeeded()
     }
 
+    /// Reports a debug assertion when a built-in tab bar and list count disagree.
     private func assertPinCountMatchesListCountIfNeeded() {
         guard let tabBar = configurator.pinView as? IPagingTabBar else { return }
         let listCount = configurator.listCount()
@@ -169,6 +207,7 @@ public final class IPagingView: UIView {
 
     // MARK: - Layout
 
+    /// Sizes the outer table, keeps the header width current, and applies initial selection.
     public override func layoutSubviews() {
         super.layoutSubviews()
         tableView.frame = bounds
@@ -187,6 +226,7 @@ public final class IPagingView: UIView {
         applyDefaultIndexIfNeeded()
     }
 
+    /// Applies the configured initial page after the container obtains a nonzero width.
     private func applyDefaultIndexIfNeeded() {
         guard !didApplyDefaultIndex, bounds.width > 0, configurator.listCount() > 0 else { return }
         didApplyDefaultIndex = true
@@ -195,6 +235,9 @@ public final class IPagingView: UIView {
 
     // MARK: - 列表滚动观察
 
+    /// Starts observing one list scroll view and disables its status-bar scroll action.
+    ///
+    /// - Parameter scrollView: The stable vertical scroll view returned by a list.
     private func attachObserver(to scrollView: UIScrollView) {
         let id = ObjectIdentifier(scrollView)
         guard !attachedScrollViews.contains(id) else { return }
@@ -207,6 +250,7 @@ public final class IPagingView: UIView {
         }
     }
 
+    /// Invalidates list observers and restores their original `scrollsToTop` values.
     private func restoreObservedScrollsToTop() {
         for (id, observer) in observers {
             if let scrollView = observer.scrollView,
@@ -218,6 +262,10 @@ public final class IPagingView: UIView {
         originalScrollsToTop.removeAll()
     }
 
+    /// Returns a list's resting top offset after adjusted content inset.
+    ///
+    /// - Parameter scrollView: The list scroll view to measure.
+    /// - Returns: The content offset representing the list's top edge.
     private func listTop(_ scrollView: UIScrollView) -> CGFloat {
         -scrollView.adjustedContentInset.top
     }
@@ -227,6 +275,7 @@ public final class IPagingView: UIView {
     // 不变式：要么 (主表未到临界 ∧ 当前列表锁顶)，要么 (主表锁在临界 ∧ 当前列表自由滚动)。
     // 两个 didScroll 各自夹紧不该移动的一方，二者收敛到上述稳定态，从而不产生跳变。
 
+    /// Clamps the outer table according to the current list's scroll position.
     private func mainTableViewDidScroll() {
         guard !isHorizontalScrolling else { return }
         let currentList = container.currentList()?.listScrollView()
@@ -240,6 +289,9 @@ public final class IPagingView: UIView {
         }
     }
 
+    /// Clamps a list while the header remains visible or while the list is not current.
+    ///
+    /// - Parameter scrollView: The list scroll view whose offset changed.
     private func listViewDidScroll(_ scrollView: UIScrollView) {
         guard !isHorizontalScrolling else { return }
         // 非当前列表（相邻预加载页）始终锁顶，避免它擅自滚动。
@@ -256,34 +308,78 @@ public final class IPagingView: UIView {
 
 // MARK: - UITableViewDataSource / Delegate
 
+/// Table-view data-source and delegate behavior for the classic engine.
 extension IPagingView: UITableViewDataSource, UITableViewDelegate {
 
+    /// Returns the single section that owns the pin header and paging-content row.
+    ///
+    /// - Parameter tableView: The outer paging table view.
+    /// - Returns: Always `1`.
     public func numberOfSections(in tableView: UITableView) -> Int { 1 }
 
+    /// Returns the single row that hosts the horizontal list container.
+    ///
+    /// - Parameters:
+    ///   - tableView: The outer paging table view.
+    ///   - section: The requested section index.
+    /// - Returns: Always `1`.
     public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { 1 }
 
+    /// Calculates the content-row height below the pinned view.
+    ///
+    /// - Parameters:
+    ///   - tableView: The outer paging table view.
+    ///   - indexPath: The paging-content row index path.
+    /// - Returns: The nonnegative viewport height minus the pin height.
     public func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         max(0, tableView.bounds.height - configurator.pinHeight)
     }
 
+    /// Returns the cell that installs the horizontal list container.
+    ///
+    /// - Parameters:
+    ///   - tableView: The outer paging table view.
+    ///   - indexPath: The paging-content row index path.
+    /// - Returns: A reusable cell containing the horizontal container.
     public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: PagingContentCell.reuseID, for: indexPath) as! PagingContentCell
         cell.install(container)
         return cell
     }
 
+    /// Returns the configured pin as the single section header.
+    ///
+    /// - Parameters:
+    ///   - tableView: The outer paging table view.
+    ///   - section: The requested section index.
+    /// - Returns: The configured pin view, or `nil`.
     public func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
         configurator.pinView
     }
 
+    /// Returns the configured pin height.
+    ///
+    /// - Parameters:
+    ///   - tableView: The outer paging table view.
+    ///   - section: The requested section index.
+    /// - Returns: The nonnegative pin height in points.
     public func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
         configurator.pinHeight
     }
 
+    /// Suppresses visible footer spacing beneath the paging content.
+    ///
+    /// - Parameters:
+    ///   - tableView: The outer paging table view.
+    ///   - section: The requested section index.
+    /// - Returns: The least positive nonzero scalar.
     public func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
         .leastNonzeroMagnitude
     }
 
+    /// Coordinates outer scrolling when the main table's content offset changes.
+    ///
+    /// - Parameter scrollView: The scroll view that emitted the delegate callback.
     public func scrollViewDidScroll(_ scrollView: UIScrollView) {
         // 仅响应主表自身的滚动。
         guard scrollView === tableView else { return }
@@ -293,10 +389,16 @@ extension IPagingView: UITableViewDataSource, UITableViewDelegate {
 
 // MARK: - 内容承载 Cell
 
-/// 承载横向列表容器的单元格，容器与 contentView 同尺寸。
+/// A reusable table cell that constrains the horizontal list container to its content view.
 private final class PagingContentCell: UITableViewCell {
+    /// The stable reuse identifier used by the outer table view.
     static let reuseID = "IPagingView.PagingContentCell"
 
+    /// Creates an unselected, transparent paging-content cell.
+    ///
+    /// - Parameters:
+    ///   - style: The UIKit cell style.
+    ///   - reuseIdentifier: The cell's reuse identifier.
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         selectionStyle = .none
@@ -304,9 +406,15 @@ private final class PagingContentCell: UITableViewCell {
         contentView.backgroundColor = .clear
     }
 
+    /// Unavailable because the cell supports programmatic construction only.
+    ///
+    /// - Parameter coder: The decoder supplied by UIKit.
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// Installs a container once and constrains it to every content-view edge.
+    ///
+    /// - Parameter container: The horizontal paging container to install.
     func install(_ container: UIView) {
         guard container.superview !== contentView else { return }
         container.removeFromSuperview()
