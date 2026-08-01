@@ -41,16 +41,26 @@ Inspired by [JXPagingView](https://github.com/pujiaxin33/JXPagingView) — keepi
 
 ### Swift Package Manager
 
-In Xcode choose **File → Add Package Dependencies**, enter the repository URL, or add to `Package.swift`:
+In Xcode, choose **File → Add Package Dependencies** and enter the repository URL.
+
+To add IPagingView in `Package.swift`, declare the package dependency:
 
 ```swift
 dependencies: [
     .package(url: "https://github.com/ibabyblue/IPagingView", from: "0.3.0")
-],
+]
+```
+
+Then add the IPagingView product to your target:
+
+```swift
 targets: [
-    .target(name: "YourTarget", dependencies: [
-        .product(name: "IPagingView", package: "IPagingView")
-    ])
+    .target(
+        name: "YourTarget",
+        dependencies: [
+            .product(name: "IPagingView", package: "IPagingView")
+        ]
+    )
 ]
 ```
 
